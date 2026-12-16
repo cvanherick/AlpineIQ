@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101b20" />
+    <meta name="description" content="AlpineIQ mountain weather forecasts and model comparisons for Tahoe." />
+    <base href="./" />
+    <title>AlpineIQ — Mountain Forecasts</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to forecast</a>
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="AlpineIQ home">
+        <svg class="brand-mark" viewBox="0 0 42 34" role="img" aria-label="">
+          <path d="M2 31 15.3 7l7.1 12.7 4.4-7.5L40 31H2Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+          <path d="m12 13 3.3-6 4.2 7.5-3.1-2.1-2.1 2.3L12 13Z" fill="currentColor" />
+        </svg>
+        <span class="brand-wordmark">ALPINE<span>IQ</span></span>
+      </a>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a class="active" href="./">Terrain</a>
+        <a href="#forecast">Forecast</a>
+        <a href="#models">Model lab</a>
+        <a href="#method">Method</a>
+      </nav>
+      <div class="header-note"><span class="pulse-dot" aria-hidden="true"></span> Tahoe, California</div>
+    </header>
+
+    <main id="main">
+      <section class="intro page-shell" id="explore" aria-labelledby="page-title">
+        <div class="intro-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> Mountain weather intelligence</p>
+          <h1 id="page-title">Know the mountain<br /><em>before you go.</em></h1>
+          <p class="intro-deck">Compare real forecast models across elevation. Every number carries its source and valid time.</p>
+        </div>
+        <div class="resort-control">
+          <label for="resort-select">Resort</label>
+          <select id="resort-select" aria-describedby="resort-help">
+            <option value="">Loading Tahoe resorts…</option>
+          </select>
+          <span id="resort-help" class="control-hint">Coverage is shown only when a forecast source is available.</span>
+        </div>
+      </section>
+
+      <section class="forecast-wrap page-shell" id="forecast" aria-labelledby="resort-name">
+        <div class="section-topline">
+          <div class="breadcrumbs"><span>CALIFORNIA</span><span aria-hidden="true">/</span><span>LAKE TAHOE</span></div>
+          <div class="view-controls">
+            <fieldset class="unit-switch" aria-label="Display units">
+              <legend class="sr-only">Display units</legend>
+              <button type="button" class="unit-button is-active" data-unit="imperial" aria-pressed="true">°F · in</button>
+              <button type="button" class="unit-button" data-unit="metric" aria-pressed="false">°C · cm</button>
+            </fieldset>
+            <button class="icon-button" id="refresh-button" type="button" aria-label="Refresh forecast" title="Refresh forecast">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 8.2A6.7 6.7 0 0 0 4.4 6.1L3 8m0 0V4.4M3 8h3.6M3.5 11.8a6.7 6.7 0 0 0 12.1 2.1L17 12m0 0v3.6m0-3.6h-3.6" /></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="page-message" class="message-banner" role="status" aria-live="polite">
+          <span class="loader" aria-hidden="true"></span><span>Loading resort coverage…</span>
+        </div>
+
+        <div class="resort-heading">
+          <div>
+            <p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> <span id="resort-region">Tahoe forecast</span></p>
+            <h2 id="resort-name">—</h2>
+            <p class="resort-subtitle" id="resort-subtitle">Forecast by elevation, from provider data.</p>
+          </div>
+          <div class="resort-links">
+            <a class="report-link" id="daily-conditions-link" href="#" target="_blank" rel="noreferrer" hidden>
+              Daily mountain report <span aria-hidden="true">↗</span>
+            </a>
+            <a class="report-link" id="status-source-link" href="#" target="_blank" rel="noreferrer" hidden>
+              Season status source <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+
+        <div id="forecast-content" hidden>
+          <div class="provenance-strip" id="provenance-strip">
+            <div class="provenance-item"><span class="provenance-label">SOURCE</span><span id="source-name">—</span></div>
+            <div class="provenance-item"><span class="provenance-label">RETRIEVED</span><span id="retrieved-time">—</span></div>
+            <div class="provenance-item"><span class="provenance-label">FORECAST WINDOW</span><span id="forecast-window">—</span></div>
+            <div class="provenance-item provenance-state"><span class="state-dot" aria-hidden="true"></span><span id="data-state" class="cache-state-copy">Waiting for data</span></div>
+          </div>
+
+          <div class="model-controls" id="model-controls">
+            <div>
+              <p class="control-label">Compare forecast models</p>
+              <p class="control-note">Models are requested separately. Missing model data stays visible as unavailable.</p>
+            </div>
+            <div class="model-options" role="group" aria-label="Forecast models">
+              <label class="model-check"><input type="checkbox" value="gfs_global" checked /><span class="checkmark"></span><span>NOAA GFS</span></label>
+              <label class="model-check"><input type="checkbox" value="ecmwf_ifs025" checked /><span class="checkmark"></span><span>ECMWF IFS</span></label>
+            </div>
+          </div>
+
+          <div class="summary-grid" id="summary-grid" aria-label="Forecast summary"></div>
+
+          <section class="content-section" aria-labelledby="snowfall-title">
+            <div class="section-heading">
+              <div>
+                <p class="section-index">01 / OUTLOOK</p>
+                <h3 id="snowfall-title">Snowfall by day</h3>
+              </div>
+              <p class="section-caption">Daily model totals · 15 days; today's bar may include earlier hours</p>
+            </div>
+            <div class="chart-frame" id="snow-chart-wrap">
+              <div class="chart-legend" id="chart-legend" aria-label="Chart legend"></div>
+              <div class="chart-scroll" role="region" aria-label="Scrollable daily snowfall chart" tabindex="0">
+                <div id="snow-chart" class="snow-chart" role="img" aria-label="Daily snowfall forecast comparison"></div>
+              </div>
+              <div class="chart-table-wrap" id="chart-table-wrap"></div>
+              <div class="empty-state" id="snow-chart-empty" hidden>No daily snowfall values are available for the selected models.</div>
+            </div>
+          </section>
+
+          <section class="content-section" id="elevation-section" aria-labelledby="elevation-title">
+            <div class="section-heading">
+              <div>
+                <p class="section-index">02 / ELEVATION</p>
+                <h3 id="elevation-title">Conditions up the mountain</h3>
+              </div>
+              <p class="section-caption">Separate forecast locations and elevations</p>
+            </div>
+            <div class="elevation-grid" id="elevation-grid"></div>
+          </section>
+
+          <section class="content-section" id="models" aria-labelledby="models-title">
+            <div class="section-heading">
+              <div>
+                <p class="section-index">03 / COMPARISON</p>
+                <h3 id="models-title">Model spread</h3>
+              </div>
+              <p class="section-caption">Side-by-side values for the same place and valid period</p>
+            </div>
+            <div class="table-scroll" id="comparison-table-wrap"></div>
+          </section>
+
+          <section class="method-note" id="method" aria-labelledby="method-title">
+            <div class="method-symbol" aria-hidden="true">i</div>
+            <div>
+              <h3 id="method-title">Read this forecast in context</h3>
+              <p id="method-copy">Provider forecasts can vary by model and elevation. Elevation-specific values are statistical downscales; AlpineIQ has not validated them at trail scale. A model comparison is not a confidence estimate.</p>
+            </div>
+          </section>
+          <footer class="source-footer" id="source-footer"></footer>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer page-shell">
+      <a class="brand brand-small" href="./" aria-label="AlpineIQ home">
+        <svg class="brand-mark" viewBox="0 0 42 34" aria-hidden="true"><path d="M2 31 15.3 7l7.1 12.7 4.4-7.5L40 31H2Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" /></svg>
+        <span class="brand-wordmark">ALPINE<span>IQ</span></span>
+      </a>
+      <p>Built for better days on snow. Forecast data is not a safety assessment.</p>
+      <span class="footer-mark">TAHOE · SIERRA NEVADA</span>
+    </footer>
+  </body>
+</html>

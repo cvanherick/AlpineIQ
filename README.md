@@ -2,6 +2,10 @@
 
 AlpineIQ is an open mountain-weather forecasting and ski-intelligence project. Its first vertical slice serves live, explicitly selected numerical forecast models at separate Palisades Tahoe locations and keeps an immutable local record of retrieved forecast responses.
 
+## Terrain atlas
+
+The home page maps Palisades Tahoe (Olympic Valley), Sierra-at-Tahoe, and Mammoth Mountain. Explore shaded relief, slope, aspect, and contours alongside mapped runs, lifts, and summits. Select a line for its ground elevation profile. See the [terrain data and methods](docs/TERRAIN.md). The Palisades forecast is available from the Weather link.
+
 ## Current state
 
 - Palisades Tahoe is the only forecast-enabled resort.

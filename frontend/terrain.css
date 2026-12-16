@@ -1,0 +1,67 @@
+*{box-sizing:border-box}
+body{margin:0;color:#132e34;background:#f9faf7;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header,nav,strong,#checks,#layers,#legend{display:flex;align-items:center}
+header{height:64px;background:#102e34;color:white;padding:0 24px;gap:52px}
+strong{font-size:19px;letter-spacing:1px}
+strong span,strong svg{color:#91e1c1}
+strong svg{margin-right:9px}
+nav{gap:24px;height:100%}
+nav b{line-height:61px;border-bottom:3px solid #91e1c1}
+a{color:inherit}
+nav a{text-decoration:none;color:#c1d5d6}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:transparent;font-weight:600}
+#units{margin-left:auto;border:1px solid #527076;border-radius:7px;padding:7px 12px}
+main{display:grid;grid-template-columns:344px 1fr;height:calc(100dvh - 64px)}
+aside{grid-area:1/1;padding:24px 20px 12px;display:flex;flex-direction:column;min-height:0;overflow:auto}
+small,#count{color:#51706f;font:600 11px ui-monospace,monospace;letter-spacing:1.3px}
+h1{margin:6px 0 16px;font-size:30px;letter-spacing:-1.3px}
+#checks{justify-content:space-between;font-size:13px}
+input[type=checkbox]{margin:0 4px 0 0;accent-color:#137468;vertical-align:middle}
+#legend{flex-wrap:wrap;gap:6px 10px;font-size:11px;margin:14px 0;line-height:16px}
+i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+article{background:#e6efeb;border-radius:12px;padding:14px;line-height:1.55;font-size:13px}
+article b{display:block;font-size:18px;letter-spacing:-.4px}
+article svg{display:block;width:100%;height:64px;margin:5px 0}
+article a{font-size:11px}
+#search{width:100%;border:1px solid #c8d5d2;border-radius:8px;padding:11px 12px;margin:16px 0;background:white}
+#count{margin-bottom:6px}
+#directory{overflow:auto;min-height:116px;flex:1}
+#directory button{width:100%;padding:11px 5px;border-top:1px solid #dee7e4;text-align:left;font-size:13px}
+#directory span{float:right;color:#5b7073;font-weight:400}
+#directory button:is(:hover,[aria-pressed=true]){background:#ddede7}
+footer{font-size:11px;color:#556769;line-height:1.45;margin-top:10px}
+#viewer{position:relative;overflow:hidden;background:#cedbd8}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#viewer>div,output{position:absolute}
+#tools,#layers,output{background:#fff;border-radius:10px;box-shadow:0 2px 12px #14292633;padding:4px}
+#layers{left:18px;top:18px}
+#layers button{padding:9px 15px;border-radius:7px;font-size:13px}
+#layers button[aria-pressed=true]{background:#153c41;color:white}
+#tools{right:18px;top:82px;display:grid}
+#tools button{font-size:23px;width:36px;height:37px}
+#tools button:hover{background:#e5efec}
+#north{right:20px;top:18px;text-align:center;font:bold 16px monospace;color:#122b30;text-shadow:0 0 4px white;background:#ffffffcc;width:40px;padding:5px;border-radius:30px}
+output{left:18px;bottom:36px;font:12px ui-monospace,monospace;padding:9px}
+#credits,#scale{bottom:0;background:#ffffffde;font-size:10px;padding:4px}
+#credits{right:0}
+#scale{left:18px;bottom:6px;border:solid #17363a;border-width:0 2px 2px;text-align:center;padding:1px}
+@media(max-width:760px){
+header{height:52px;gap:16px;padding:0 10px;font-size:12px}
+strong{font-size:14px}strong svg{width:24px;margin-right:4px}nav{gap:12px}nav b{line-height:49px}
+main{display:flex;flex-direction:column;height:auto}
+#viewer{height:57dvh;min-height:340px}
+aside{padding:16px}
+#directory{flex:auto;max-height:330px}
+#layers{left:10px;top:10px}#layers button{padding:8px 11px}
+#tools,#north{right:10px}#north{top:10px}#tools{top:66px}
+output{font-size:11px;left:8px}#scale{left:6px}
+}
+select{width:100%;font:inherit;letter-spacing:inherit;font-size:27px;background:none;color:inherit;border:none;cursor:pointer}
+@media(max-width:760px){nav a{font-size:11px;max-width:66px}#units{padding:6px}main{display:grid;grid-template-columns:100%}aside{display:contents}small{display:none}h1{grid-row:1;margin:8px 12px}select{font-size:22px}#viewer{grid-row:2}aside>:not(h1,small){margin:8px 14px;width:auto}#directory{height:260px}}
+@media (max-width: 760px) {
+  aside > #legend, aside > #search, aside > #count, aside > #directory {
+    margin-inline: 14px;
+    width: auto;
+  }
+}
