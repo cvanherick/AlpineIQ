@@ -31,7 +31,7 @@ Open http://127.0.0.1:8000. Forecast calls require an internet connection but no
 
 ## GitHub Pages
 
-The repository includes a GitHub Actions workflow that builds the frontend and publishes it at [https://cvanherick.github.io/AlpineIQ/](https://cvanherick.github.io/AlpineIQ/) after a push to `main`. The static site loads the generated resort registry and requests the selected named models directly from Open-Meteo. Static hosting has no server-side archive; run the FastAPI app locally for SQLite forecast history.
+The static frontend is available at [https://cvanherick.github.io/AlpineIQ/](https://cvanherick.github.io/AlpineIQ/) after a push to `main`. The GitHub Actions workflow regenerates the resort registry. Branch-based Pages serves the static frontend through the root redirect and uses the checked-in registry. After updating the Python registry, run `python3 scripts/export_static_registry.py` and commit the refreshed JSON. The Weather page requests named models directly from Open-Meteo. Static hosting has no server-side archive; run the FastAPI app locally for SQLite forecast history.
 
 ## API
 

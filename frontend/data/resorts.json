@@ -1,0 +1,523 @@
+{
+  "registry_reviewed_at": "2026-12-11",
+  "resorts": [
+    {
+      "slug": "palisades-tahoe",
+      "name": "Palisades Tahoe",
+      "region": "Lake Tahoe",
+      "state": "California",
+      "forecast_available": true,
+      "operating_status": "open_for_2026_27_season",
+      "status_checked_at": "2026-12-11",
+      "status_source_url": "https://www.palisadestahoe.com/mountain-information/hours-of-operation",
+      "daily_conditions_url": "https://www.palisadestahoe.com/mountain-report",
+      "website": "https://www.palisadestahoe.com/",
+      "coordinates": {
+        "latitude": 39.196622,
+        "longitude": -120.234547
+      },
+      "base_elevation_m": 1889.76,
+      "published_resort_peak_m": 2758.44,
+      "published_resort_peak_ft": 9050,
+      "published_resort_peak_source_url": "https://www.palisadestahoe.com/footer/mountain-statistics",
+      "published_elevations": {
+        "base": {
+          "feet": 6200,
+          "meters": 1889.76
+        },
+        "summit": {
+          "name": "overall resort peak",
+          "feet": 9050,
+          "meters": 2758.44
+        },
+        "source_url": "https://www.palisadestahoe.com/footer/mountain-statistics",
+        "note": "Published resort statistics; these are not validated forecast point coordinates."
+      },
+      "elevation_note": "Palisades Tahoe publishes an overall resort peak elevation of 9,050 ft. The Granite Chief forecast point is 9,006 ft; these refer to different points.",
+      "sources": {
+        "resort_facts": "https://www.palisadestahoe.com/footer/mountain-statistics",
+        "season_status": "https://www.palisadestahoe.com/mountain-information/hours-of-operation",
+        "daily_conditions": "https://www.palisadestahoe.com/mountain-report"
+      },
+      "locations": [
+        {
+          "id": "base",
+          "name": "Palisades Base",
+          "latitude": 39.196622,
+          "longitude": -120.234547,
+          "elevation_m": 1889.76,
+          "coordinate_source_url": "https://www.findlatitudeandlongitude.com/l/Palisades%2BTahoe%2C%2B1750%2C%2BVillage%2BEast%2BRoad%2C%2BOlympic%2BValley%2C%2BPlacer%2BCounty%2C%2BCalifornia%2C%2B96146%2C%2BUSA/10118426/",
+          "elevation_source_url": "https://www.palisadestahoe.com/footer/mountain-statistics",
+          "metadata_note": "Base-area coordinate is an approximate geocoded resort address."
+        },
+        {
+          "id": "mid",
+          "name": "Palisades Tahoe SNOTEL · Mid-mountain proxy",
+          "latitude": 39.18986,
+          "longitude": -120.26576,
+          "elevation_m": 2441.448,
+          "coordinate_source_url": "https://www.wcc.nrcs.usda.gov/ftpref/support/air_temp_bias/nrcs_air_temp_unbias.html",
+          "elevation_source_url": "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=784",
+          "metadata_note": "NRCS station coordinates from its coordinate list; this is an observation-site proxy at 8,010 ft, not a mountain-wide mean or representative lift location."
+        },
+        {
+          "id": "summit",
+          "name": "Granite Chief Summit forecast point",
+          "latitude": 39.1981842,
+          "longitude": -120.2870868,
+          "elevation_m": 2745.0288,
+          "coordinate_source_url": "https://geo.mytopo.com/feature/california/placer/summit/260740/granite-chief/",
+          "elevation_source_url": "https://www.palisadestahoe.com/footer/mountain-statistics",
+          "metadata_note": "Granite Chief is a named 9,006 ft point. The coordinate is from a third-party viewer of USGS GNIS feature 260740. Palisades Tahoe separately publishes an overall resort peak of 9,050 ft; these are different figures and points. This is not a validated terrain grid."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-11",
+      "status": "Open for 2026/27 season (checked 2026-12-11)",
+      "status_source": "https://www.palisadestahoe.com/mountain-information/hours-of-operation",
+      "operations_url": "https://www.palisadestahoe.com/mountain-report",
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "Palisades Base",
+          "elevation_m": 1889.76,
+          "latitude": 39.196622,
+          "longitude": -120.234547,
+          "metadata_note": "Base-area coordinate is an approximate geocoded resort address.",
+          "coordinate_source_url": "https://www.findlatitudeandlongitude.com/l/Palisades%2BTahoe%2C%2B1750%2C%2BVillage%2BEast%2BRoad%2C%2BOlympic%2BValley%2C%2BPlacer%2BCounty%2C%2BCalifornia%2C%2B96146%2C%2BUSA/10118426/",
+          "elevation_source_url": "https://www.palisadestahoe.com/footer/mountain-statistics"
+        },
+        {
+          "id": "mid",
+          "name": "Palisades Tahoe SNOTEL · Mid-mountain proxy",
+          "elevation_m": 2441.448,
+          "latitude": 39.18986,
+          "longitude": -120.26576,
+          "metadata_note": "NRCS station coordinates from its coordinate list; this is an observation-site proxy at 8,010 ft, not a mountain-wide mean or representative lift location.",
+          "coordinate_source_url": "https://www.wcc.nrcs.usda.gov/ftpref/support/air_temp_bias/nrcs_air_temp_unbias.html",
+          "elevation_source_url": "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=784"
+        },
+        {
+          "id": "summit",
+          "name": "Granite Chief Summit forecast point",
+          "elevation_m": 2745.0288,
+          "latitude": 39.1981842,
+          "longitude": -120.2870868,
+          "metadata_note": "Granite Chief is a named 9,006 ft point. The coordinate is from a third-party viewer of USGS GNIS feature 260740. Palisades Tahoe separately publishes an overall resort peak of 9,050 ft; these are different figures and points. This is not a validated terrain grid.",
+          "coordinate_source_url": "https://geo.mytopo.com/feature/california/placer/summit/260740/granite-chief/",
+          "elevation_source_url": "https://www.palisadestahoe.com/footer/mountain-statistics"
+        }
+      ]
+    },
+    {
+      "slug": "alpine-meadows",
+      "name": "Alpine Meadows",
+      "region": "Lake Tahoe",
+      "state": "California",
+      "forecast_available": false,
+      "operating_status": "open_for_2026_27_season",
+      "status_checked_at": "2026-12-11",
+      "status_source_url": "https://www.palisadestahoe.com/mountain-information/hours-of-operation",
+      "daily_conditions_url": "https://www.palisadestahoe.com/mountain-report",
+      "website": "https://www.palisadestahoe.com/",
+      "coordinates": null,
+      "published_elevations": {
+        "base": {
+          "feet": 6835,
+          "meters": 2083.308
+        },
+        "summit": {
+          "name": "Ward Peak",
+          "feet": 8637,
+          "meters": 2632.5576
+        },
+        "source_url": "https://www.palisadestahoe.com/footer/mountain-statistics",
+        "note": "Published resort statistics; these are not validated forecast point coordinates."
+      },
+      "sources": {
+        "season_status": "https://www.palisadestahoe.com/mountain-information/hours-of-operation",
+        "daily_conditions": "https://www.palisadestahoe.com/mountain-report",
+        "resort_facts": "https://www.palisadestahoe.com/footer/mountain-statistics"
+      },
+      "locations": [],
+      "metadata_reviewed_at": "2026-12-11",
+      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "area_of": "palisades-tahoe",
+      "resort_note": "Alpine Meadows operates as an area of Palisades Tahoe.",
+      "status": "Open for 2026/27 season (checked 2026-12-11)",
+      "status_source": "https://www.palisadestahoe.com/mountain-information/hours-of-operation",
+      "operations_url": "https://www.palisadestahoe.com/mountain-report",
+      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "elevation_points": []
+    },
+    {
+      "slug": "sierra-at-tahoe",
+      "name": "Sierra-at-Tahoe",
+      "region": "Lake Tahoe",
+      "state": "California",
+      "forecast_available": false,
+      "operating_status": "open_for_2026_27_season",
+      "status_checked_at": "2026-12-11",
+      "status_source_url": "https://sierraattahoe.com/hours-of-operation/",
+      "daily_conditions_url": "https://sierraattahoe.com/hours-of-operation/",
+      "website": "https://sierraattahoe.com/",
+      "coordinates": null,
+      "published_elevations": {
+        "base": {
+          "feet": 6640,
+          "meters": 2023.872
+        },
+        "summit": {
+          "name": "summit",
+          "feet": 8852,
+          "meters": 2698.0896
+        },
+        "source_url": "https://sierraattahoe.com/maps-and-stats/",
+        "note": "Published resort statistics; these are not validated forecast point coordinates."
+      },
+      "sources": {
+        "season_status": "https://sierraattahoe.com/hours-of-operation/",
+        "daily_conditions": "https://sierraattahoe.com/hours-of-operation/",
+        "resort_facts": "https://sierraattahoe.com/maps-and-stats/"
+      },
+      "locations": [],
+      "metadata_reviewed_at": "2026-12-11",
+      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "status": "Open for 2026/27 season (checked 2026-12-11)",
+      "status_source": "https://sierraattahoe.com/hours-of-operation/",
+      "operations_url": "https://sierraattahoe.com/hours-of-operation/",
+      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "elevation_points": []
+    },
+    {
+      "slug": "sugar-bowl",
+      "name": "Sugar Bowl",
+      "region": "Lake Tahoe",
+      "state": "California",
+      "forecast_available": false,
+      "operating_status": "open_for_2026_27_season",
+      "status_checked_at": "2026-12-11",
+      "status_source_url": "https://www.sugarbowl.com/hours",
+      "daily_conditions_url": "https://www.sugarbowl.com/conditions",
+      "website": "https://www.sugarbowl.com/",
+      "coordinates": null,
+      "published_elevations": {
+        "base": {
+          "feet": 6883,
+          "meters": 2097.9384
+        },
+        "summit": {
+          "name": "summit",
+          "feet": 8383,
+          "meters": 2555.1384
+        },
+        "source_url": "https://www.sugarbowl.com/pressroom",
+        "note": "Published resort statistics; these are not validated forecast point coordinates."
+      },
+      "sources": {
+        "season_status": "https://www.sugarbowl.com/hours",
+        "daily_conditions": "https://www.sugarbowl.com/conditions",
+        "resort_facts": "https://www.sugarbowl.com/pressroom"
+      },
+      "locations": [],
+      "metadata_reviewed_at": "2026-12-11",
+      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "status": "Open for 2026/27 season (checked 2026-12-11)",
+      "status_source": "https://www.sugarbowl.com/hours",
+      "operations_url": "https://www.sugarbowl.com/conditions",
+      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "elevation_points": []
+    },
+    {
+      "slug": "diamond-peak",
+      "name": "Diamond Peak",
+      "region": "Lake Tahoe",
+      "state": "Nevada",
+      "forecast_available": false,
+      "operating_status": "open_for_2026_27_season",
+      "status_checked_at": "2026-12-11",
+      "status_source_url": "https://www.diamondpeak.com/the-mountain/",
+      "daily_conditions_url": "https://www.diamondpeak.com/the-mountain/",
+      "website": "https://www.diamondpeak.com/",
+      "coordinates": null,
+      "published_elevations": {
+        "base": {
+          "feet": 6700,
+          "meters": 2042.16
+        },
+        "summit": {
+          "name": "summit",
+          "feet": 8540,
+          "meters": 2602.992
+        },
+        "source_url": "https://www.diamondpeak.com/the-mountain/trail-map/",
+        "note": "Published resort statistics; these are not validated forecast point coordinates."
+      },
+      "sources": {
+        "season_status": "https://www.diamondpeak.com/the-mountain/",
+        "daily_conditions": "https://www.diamondpeak.com/the-mountain/",
+        "resort_facts": "https://www.diamondpeak.com/the-mountain/trail-map/"
+      },
+      "locations": [],
+      "metadata_reviewed_at": "2026-12-11",
+      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "status": "Open for 2026/27 season (checked 2026-12-11)",
+      "status_source": "https://www.diamondpeak.com/the-mountain/",
+      "operations_url": "https://www.diamondpeak.com/the-mountain/",
+      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "elevation_points": []
+    },
+    {
+      "slug": "homewood",
+      "name": "Homewood Mountain Resort",
+      "region": "Lake Tahoe",
+      "state": "California",
+      "forecast_available": false,
+      "operating_status": "open_for_2026_27_season",
+      "status_checked_at": "2026-12-11",
+      "status_source_url": "https://skihomewood.com/",
+      "daily_conditions_url": "https://skihomewood.com/snowreport/",
+      "website": "https://skihomewood.com/",
+      "coordinates": null,
+      "published_elevations": {
+        "base": {
+          "feet": 6230,
+          "meters": 1898.904
+        },
+        "summit": {
+          "name": "summit",
+          "feet": 7880,
+          "meters": 2401.824
+        },
+        "source_url": "https://skihomewood.com/trailmap/",
+        "note": "Published resort statistics; these are not validated forecast point coordinates."
+      },
+      "sources": {
+        "season_status": "https://skihomewood.com/",
+        "daily_conditions": "https://skihomewood.com/snowreport/",
+        "resort_facts": "https://skihomewood.com/trailmap/"
+      },
+      "locations": [],
+      "metadata_reviewed_at": "2026-12-11",
+      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "status": "Open for 2026/27 season (checked 2026-12-11)",
+      "status_source": "https://skihomewood.com/",
+      "operations_url": "https://skihomewood.com/snowreport/",
+      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "elevation_points": []
+    },
+    {
+      "slug": "donner-ski-ranch",
+      "name": "Donner Ski Ranch",
+      "region": "Lake Tahoe",
+      "state": "California",
+      "forecast_available": false,
+      "operating_status": "open_for_2026_27_season",
+      "status_checked_at": "2026-12-11",
+      "status_source_url": "https://www.donnerskiranch.com/liftstatus",
+      "daily_conditions_url": "https://www.donnerskiranch.com/liftstatus",
+      "website": "https://www.donnerskiranch.com/",
+      "coordinates": null,
+      "published_elevations": null,
+      "sources": {
+        "season_status": "https://www.donnerskiranch.com/liftstatus",
+        "daily_conditions": "https://www.donnerskiranch.com/liftstatus",
+        "resort_facts": "https://www.donnerskiranch.com/about/"
+      },
+      "locations": [],
+      "metadata_reviewed_at": "2026-12-11",
+      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "elevation_note": "Resort states its highest peak is over 8,000 ft; an exact base/top pair was not found.",
+      "status": "Open for 2026/27 season (checked 2026-12-11)",
+      "status_source": "https://www.donnerskiranch.com/liftstatus",
+      "operations_url": "https://www.donnerskiranch.com/liftstatus",
+      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "elevation_points": []
+    },
+    {
+      "slug": "boreal",
+      "name": "Boreal Mountain",
+      "region": "Lake Tahoe",
+      "state": "California",
+      "forecast_available": false,
+      "operating_status": "open_for_2026_27_season",
+      "status_checked_at": "2026-12-11",
+      "status_source_url": "https://www.rideboreal.com/explore/facilities/hours-of-operation-winter/",
+      "daily_conditions_url": "https://www.rideboreal.com/explore/facilities/hours-of-operation-winter/",
+      "website": "https://www.rideboreal.com/",
+      "coordinates": null,
+      "published_elevations": null,
+      "sources": {
+        "season_status": "https://www.rideboreal.com/explore/facilities/hours-of-operation-winter/",
+        "daily_conditions": "https://www.rideboreal.com/explore/facilities/hours-of-operation-winter/",
+        "resort_facts": "https://www.rideboreal.com/press-media/press-kit/"
+      },
+      "locations": [],
+      "metadata_reviewed_at": "2026-12-11",
+      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "elevation_note": "Exact base and summit elevations were not found in an official readable source.",
+      "status": "Open for 2026/27 season (checked 2026-12-11)",
+      "status_source": "https://www.rideboreal.com/explore/facilities/hours-of-operation-winter/",
+      "operations_url": "https://www.rideboreal.com/explore/facilities/hours-of-operation-winter/",
+      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "elevation_points": []
+    },
+    {
+      "slug": "mt-rose",
+      "name": "Mt. Rose",
+      "region": "Lake Tahoe",
+      "state": "Nevada",
+      "forecast_available": false,
+      "operating_status": "open_for_2026_27_season",
+      "status_checked_at": "2026-12-11",
+      "status_source_url": "https://skirose.com/snow-report/",
+      "daily_conditions_url": "https://skirose.com/snow-report/",
+      "website": "https://skirose.com/",
+      "coordinates": null,
+      "published_elevations": {
+        "base": {
+          "feet": 8260,
+          "meters": 2517.648
+        },
+        "summit": {
+          "name": "summit",
+          "feet": 9700,
+          "meters": 2956.56
+        },
+        "source_url": "https://skirose.com/the-mountain-web-cams/",
+        "note": "Published resort statistics; these are not validated forecast point coordinates."
+      },
+      "sources": {
+        "season_status": "https://skirose.com/snow-report/",
+        "daily_conditions": "https://skirose.com/snow-report/",
+        "resort_facts": "https://skirose.com/the-mountain-web-cams/"
+      },
+      "locations": [],
+      "metadata_reviewed_at": "2026-12-11",
+      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "status": "Open for 2026/27 season (checked 2026-12-11)",
+      "status_source": "https://skirose.com/snow-report/",
+      "operations_url": "https://skirose.com/snow-report/",
+      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "elevation_points": []
+    },
+    {
+      "slug": "heavenly",
+      "name": "Heavenly",
+      "region": "Lake Tahoe",
+      "state": "California / Nevada",
+      "forecast_available": false,
+      "operating_status": "open_for_2026_27_season",
+      "status_checked_at": "2026-12-11",
+      "status_source_url": "https://www.skiheavenly.com/explore-the-resort/about-the-resort/hours-of-operation",
+      "daily_conditions_url": "https://www.skiheavenly.com/explore-the-resort/about-the-resort/hours-of-operation",
+      "website": "https://www.skiheavenly.com/",
+      "coordinates": null,
+      "published_elevations": {
+        "base": {
+          "feet": 6657,
+          "meters": 2029.0536
+        },
+        "summit": {
+          "name": "highest point",
+          "feet": 10067,
+          "meters": 3068.4216
+        },
+        "source_url": "https://www.skiheavenly.com/the-mountain/about-the-mountain/mountain-info.aspx",
+        "note": "Published resort statistics; these are not validated forecast point coordinates."
+      },
+      "sources": {
+        "season_status": "https://www.skiheavenly.com/explore-the-resort/about-the-resort/hours-of-operation",
+        "daily_conditions": "https://www.skiheavenly.com/explore-the-resort/about-the-resort/hours-of-operation",
+        "resort_facts": "https://www.skiheavenly.com/the-mountain/about-the-mountain/mountain-info.aspx"
+      },
+      "locations": [],
+      "metadata_reviewed_at": "2026-12-11",
+      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "elevation_note": "The published 6,657 ft base figure represents one base area; Heavenly has multiple base areas.",
+      "status": "Open for 2026/27 season (checked 2026-12-11)",
+      "status_source": "https://www.skiheavenly.com/explore-the-resort/about-the-resort/hours-of-operation",
+      "operations_url": "https://www.skiheavenly.com/explore-the-resort/about-the-resort/hours-of-operation",
+      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "elevation_points": []
+    },
+    {
+      "slug": "kirkwood",
+      "name": "Kirkwood",
+      "region": "Lake Tahoe",
+      "state": "California",
+      "forecast_available": false,
+      "operating_status": "open_for_2026_27_season",
+      "status_checked_at": "2026-12-11",
+      "status_source_url": "https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status",
+      "daily_conditions_url": "https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status",
+      "website": "https://www.kirkwood.com/",
+      "coordinates": null,
+      "published_elevations": {
+        "base": {
+          "feet": 7800,
+          "meters": 2377.44
+        },
+        "summit": {
+          "name": "summit",
+          "feet": 9800,
+          "meters": 2987.04
+        },
+        "source_url": "https://www.kirkwood.com/travel-guide/kirkwood-california-snow.aspx",
+        "note": "Published resort statistics; these are not validated forecast point coordinates."
+      },
+      "sources": {
+        "season_status": "https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status",
+        "daily_conditions": "https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status",
+        "resort_facts": "https://www.kirkwood.com/travel-guide/kirkwood-california-snow.aspx"
+      },
+      "locations": [],
+      "metadata_reviewed_at": "2026-12-11",
+      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "status": "Open for 2026/27 season (checked 2026-12-11)",
+      "status_source": "https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status",
+      "operations_url": "https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status",
+      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "elevation_points": []
+    },
+    {
+      "slug": "northstar",
+      "name": "Northstar California",
+      "region": "Lake Tahoe",
+      "state": "California",
+      "forecast_available": false,
+      "operating_status": "open_for_2026_27_season",
+      "status_checked_at": "2026-12-11",
+      "status_source_url": "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status",
+      "daily_conditions_url": "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status",
+      "website": "https://www.northstarcalifornia.com/",
+      "coordinates": null,
+      "published_elevations": {
+        "base": {
+          "feet": 6330,
+          "meters": 1929.384
+        },
+        "summit": {
+          "name": "highest point",
+          "feet": 8610,
+          "meters": 2624.328
+        },
+        "source_url": "https://www.northstarcalifornia.com/the-mountain/about-the-mountain/mountain-info.aspx",
+        "note": "Published resort statistics; these are not validated forecast point coordinates."
+      },
+      "sources": {
+        "season_status": "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status",
+        "daily_conditions": "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status",
+        "resort_facts": "https://www.northstarcalifornia.com/the-mountain/about-the-mountain/mountain-info.aspx"
+      },
+      "locations": [],
+      "metadata_reviewed_at": "2026-12-11",
+      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "status": "Open for 2026/27 season (checked 2026-12-11)",
+      "status_source": "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status",
+      "operations_url": "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status",
+      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "elevation_points": []
+    }
+  ]
+}
