@@ -2,9 +2,9 @@
 
 AlpineIQ is an open mountain-weather forecasting and ski-intelligence project. Its first vertical slice serves live, explicitly selected numerical forecast models at separate Palisades Tahoe locations and keeps an immutable local record of retrieved forecast responses.
 
-## Terrain atlas
+## Snowfall map & terrain atlas
 
-The home page maps Palisades Tahoe (Olympic Valley and Alpine Meadows together), Sierra-at-Tahoe, and Mammoth Mountain in 2D and 3D. Switch between terrain, labeled NOAA snow-depth cells, hourly RRFS snowfall, and the 14-day daily GFS outlook. Check recent satellite imagery and mapped rock alongside snow depth. Select a spot or search for a run or lift to compare different parts of a mountain. See the [terrain and snow sources](docs/TERRAIN.md) for model resolution and limitations. The original Palisades forecast is available from the Weather link.
+The home page opens directly on a total snowfall and weather overlay map for Palisades Tahoe (Olympic Valley and Alpine Meadows together), Sierra-at-Tahoe, and Mammoth Mountain in 2D and 3D. Compare explicit numerical forecast models (`ncep_rrfs_conus`, `ncep_nbm_conus`, `gfs_global`, `ecmwf_ifs025`) across accumulation horizons (`24h`, `48h`, `72h`, `5d`, `7d`, `10d`, `14d`) and low/mid/peak elevation bands. Layer snow depth (NOAA NOHRSC), 0°C freezing level vs terrain, liquid precipitation, air temperature, wind speed and direction, cloud cover, live NOAA MRMS radar, NASA VIIRS satellite imagery, and mapped cliffs/bare rock, with ski runs hidden by default. See [terrain and snow sources](docs/TERRAIN.md) for model resolution and limitations. The multi-location Model Lab and SQLite archive interface is available from the Model Lab link (`weather.html`).
 
 ## Current state
 

@@ -22,6 +22,14 @@ FORECAST_DAYS = 15
 MODEL_LABELS = {
     "gfs_global": "NOAA GFS Global",
     "ecmwf_ifs025": "ECMWF IFS 0.25°",
+    "ncep_nbm_conus": "NOAA NBM 2.5 km",
+    "ncep_rrfs_conus": "NOAA RRFS 3 km",
+}
+MODEL_FORECAST_DAYS = {
+    "gfs_global": 15,
+    "ecmwf_ifs025": 15,
+    "ncep_nbm_conus": 10,
+    "ncep_rrfs_conus": 3,
 }
 
 HOURLY_VARIABLES = [
@@ -55,6 +63,7 @@ class ProviderError(RuntimeError):
 def build_request_url(locations: Sequence[dict[str, Any]], model_id: str) -> str:
     if model_id not in MODEL_LABELS:
         raise ValueError(f"Unsupported Open-Meteo model: {model_id}")
+    forecast_days = MODEL_FORECAST_DAYS.get(model_id, FORECAST_DAYS)
     params = {
         "latitude": ",".join(str(point["latitude"]) for point in locations),
         "longitude": ",".join(str(point["longitude"]) for point in locations),
@@ -62,7 +71,7 @@ def build_request_url(locations: Sequence[dict[str, Any]], model_id: str) -> str
         "hourly": ",".join(HOURLY_VARIABLES),
         "daily": ",".join(DAILY_VARIABLES),
         "models": model_id,
-        "forecast_days": str(FORECAST_DAYS),
+        "forecast_days": str(forecast_days),
         "timezone": TIMEZONE,
         "temperature_unit": "celsius",
         "wind_speed_unit": "ms",

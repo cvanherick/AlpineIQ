@@ -25,6 +25,14 @@ const DAILY_VARIABLES = [
 const MODEL_LABELS = {
   gfs_global: 'NOAA GFS Global',
   ecmwf_ifs025: 'ECMWF IFS 0.25°',
+  ncep_nbm_conus: 'NOAA NBM 2.5 km',
+  ncep_rrfs_conus: 'NOAA RRFS 3 km',
+};
+const MODEL_FORECAST_DAYS = {
+  gfs_global: '15',
+  ecmwf_ifs025: '15',
+  ncep_nbm_conus: '10',
+  ncep_rrfs_conus: '3',
 };
 const responseCache = new Map();
 
@@ -140,7 +148,7 @@ export function buildOpenMeteoUrl(locations, modelId) {
     hourly: HOURLY_VARIABLES.join(','),
     daily: DAILY_VARIABLES.join(','),
     models: modelId,
-    forecast_days: '15',
+    forecast_days: MODEL_FORECAST_DAYS[modelId] || '15',
     timezone: FORECAST_TIMEZONE,
     temperature_unit: 'celsius',
     wind_speed_unit: 'ms',

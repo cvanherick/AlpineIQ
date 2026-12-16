@@ -11,7 +11,7 @@ AlpineIQ source code is under [MIT](../LICENSE). External forecast and observati
 - Endpoint: https://api.open-meteo.com/v1/forecast
 - Documentation: https://open-meteo.com/en/docs
 - The API supports hourly and daily variables, arbitrary WGS84 coordinates, elevation overrides, and up to 16 forecast days.
-- AlpineIQ requests explicitly named models when comparing forecasts. Current identifiers are `gfs_global` and `ecmwf_ifs025`. Check regional coverage and provider documentation when changing them.
+- AlpineIQ requests explicitly named models when comparing forecasts. Supported identifiers are `gfs_global`, `ecmwf_ifs025`, `ncep_nbm_conus` (~2.5 km CONUS blend, up to 10 days), and `ncep_rrfs_conus` (~3 km CONUS, up to ~72h). Check regional coverage and provider documentation when changing them.
 - Do not use `best_match` as a substitute for a named comparison: it can combine models by location, variable, and forecast hour.
 - The provider documents statistical elevation downscaling using a 90 m DEM. This is provider processing, not AlpineIQ validation of 90 m weather accuracy.
 - Attribution: CC BY 4.0. Display an Open-Meteo source link, credit the provider, and disclose AlpineIQ processing where applicable.

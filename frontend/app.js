@@ -4,6 +4,8 @@ import { fetchForecastData, fetchResortRegistry, isGitHubPages } from './api.js'
   const MODELS = {
     gfs_global: { label: 'NOAA GFS', color: 'pine' },
     ecmwf_ifs025: { label: 'ECMWF IFS', color: 'blue' },
+    ncep_nbm_conus: { label: 'NOAA NBM', color: 'sky' },
+    ncep_rrfs_conus: { label: 'NOAA RRFS', color: 'orange' },
   };
   const state = { unit: 'imperial', selectedModels: ['gfs_global', 'ecmwf_ifs025'], forecast: null, resort: null, resorts: [], staticMode: false };
   const $ = (selector) => document.querySelector(selector);
@@ -203,37 +205,44 @@ import { fetchForecastData, fetchResortRegistry, isGitHubPages } from './api.js'
   function summarize() {
     const base = pickBase();
     const models = modelsFor(base || {}).filter((model) => model.available);
-    const sums = models.map((model) => {
-      const value = sumField(rowsInNextHours(model.hourly), 'snowfall_mm');
-      return { id: model.id, value };
-    });
-    const firstDaily = models.map((model) => {
+    const avgWindow = (values) => {
+      const valid = values.filter(Number.isFinite);
+      return valid.length ? unit(valid.reduce((sum, value) => sum + value, 0) / valid.length, 'snow', 1) : '—';
+    };
+    const sumHorizonHours = (model, hours) => {
+      const slice = rowsInNextHours(model?.hourly, hours);
+      return slice.length >= hours ? sumField(slice.slice(0, hours), 'snowfall_mm') : null;
+    };
+    const snow24 = models.map((model) => sumHorizonHours(model, 24));
+    const snow72 = models.map((model) => sumHorizonHours(model, 72));
+    const snow7d = models.map((model) => {
       const rows = model.daily || [];
-      const total = sumField(rows.slice(0, 7), 'snowfall_mm');
-      return { id: model.id, value: total };
+      return rows.length >= 7 ? sumField(rows.slice(0, 7), 'snowfall_mm') : null;
     });
+    const snow14d = models.map((model) => {
+      const rows = model.daily || [];
+      return rows.length >= 14 ? sumField(rows.slice(0, 14), 'snowfall_mm') : null;
+    });
+
     const commonSpread = commonNextDaySnow(models);
     const spread = commonSpread?.spread ?? null;
-    const maxWind = models.flatMap((model) => rowsInNextHours(model.hourly)
+    const maxWind = models.flatMap((model) => rowsInNextHours(model.hourly, 72)
       .map((row) => finiteNumber(row.wind_gusts_m_s))
       .filter((value) => value !== null));
     const forecastModels = (state.forecast?.locations || []).flatMap((location) => location.models || []).filter((m) => state.selectedModels.includes(m.id));
     const availableModels = [...new Set(forecastModels.filter((m) => m.available).map((m) => m.id))];
     const totalModels = state.selectedModels.length;
     const spreadText = spread === null ? '—' : unit(spread, 'snow', 1);
-    const valid24 = sums.map((x) => x.value).filter(Number.isFinite);
-    const valid7 = firstDaily.map((x) => x.value).filter(Number.isFinite);
-    const snow24Text = valid24.length ? unit(valid24.reduce((sum, value) => sum + value, 0) / valid24.length, 'snow', 1) : '—';
-    const snow7Text = valid7.length ? unit(valid7.reduce((sum, value) => sum + value, 0) / valid7.length, 'snow', 1) : '—';
     const gustText = maxWind.length ? unit(Math.max(...maxWind), 'wind', 0) : '—';
     const noteText = (availableModels.length === 0)
       ? 'No selected model is available'
       : `${availableModels.length} of ${totalModels} selected model${totalModels === 1 ? '' : 's'} available`;
 
     $('#summary-grid').innerHTML = [
-      `<div class="summary-cell"><div class="summary-label">Next 24 hours · base average</div><div class="summary-value">${escapeHTML(snow24Text)}</div><div class="summary-note">Average across available selected models</div></div>`,
-      `<div class="summary-cell"><div class="summary-label">First 7 local days · base average</div><div class="summary-value">${escapeHTML(snow7Text)}</div><div class="summary-note">Today includes earlier hours before retrieval when present</div></div>`,
-      `<div class="summary-cell"><div class="summary-label">24-hour model spread · common hours</div><div class="summary-value">${escapeHTML(spreadText)}</div><div class="summary-note">Difference across matching valid times · peak gust ${escapeHTML(gustText)} · ${escapeHTML(noteText)}</div></div>`,
+      `<div class="summary-cell"><div class="summary-label">24-hour total snow</div><div class="summary-value">${escapeHTML(avgWindow(snow24))}</div><div class="summary-note">Base average · 24h model spread ${escapeHTML(spreadText)}</div></div>`,
+      `<div class="summary-cell"><div class="summary-label">72-hour total snow</div><div class="summary-value">${escapeHTML(avgWindow(snow72))}</div><div class="summary-note">Next 72h · peak gust ${escapeHTML(gustText)}</div></div>`,
+      `<div class="summary-cell"><div class="summary-label">7-day total snow</div><div class="summary-value">${escapeHTML(avgWindow(snow7d))}</div><div class="summary-note">First 7 local days across long-range models</div></div>`,
+      `<div class="summary-cell"><div class="summary-label">14-day total snow</div><div class="summary-value">${escapeHTML(avgWindow(snow14d))}</div><div class="summary-note">${escapeHTML(noteText)}</div></div>`,
     ].join('');
   }
 
@@ -245,9 +254,12 @@ import { fetchForecastData, fetchResortRegistry, isGitHubPages } from './api.js'
       values: (model.daily || []).slice(0, 15).map((row) => ({ date: row.date, snow: finiteNumber(row.snowfall_mm) })),
     }));
     const hasData = columns.some((model) => model.values.some((row) => row.snow !== null));
+    const colorClass = (id) => {
+      const c = MODELS[id]?.color;
+      return c && c !== 'pine' ? ` ${c}` : '';
+    };
     $('#chart-legend').innerHTML = columns.map((model) => {
-      const color = MODELS[model.id]?.color === 'blue' ? ' blue' : '';
-      return `<span class="legend-item"><i class="legend-swatch${color}" aria-hidden="true"></i>${escapeHTML(MODELS[model.id]?.label || model.label || model.id)}</span>`;
+      return `<span class="legend-item"><i class="legend-swatch${colorClass(model.id)}" aria-hidden="true"></i>${escapeHTML(MODELS[model.id]?.label || model.label || model.id)}</span>`;
     }).join('');
     $('#snow-chart').replaceChildren();
     $('#snow-chart-empty').hidden = hasData;
@@ -271,8 +283,7 @@ import { fetchForecastData, fetchResortRegistry, isGitHubPages } from './api.js'
         const track = document.createElement('div');
         track.className = 'bar-track';
         const bar = document.createElement('div');
-        const color = MODELS[model.id]?.color === 'blue' ? ' blue' : '';
-        bar.className = `bar${color}${value === null ? ' is-missing' : ''}`;
+        bar.className = `bar${colorClass(model.id)}${value === null ? ' is-missing' : ''}`;
         bar.style.height = value === null ? '3px' : `${Math.max(1, (value / max) * 100)}%`;
         if (value === null) bar.title = `${MODELS[model.id]?.label || model.id}: snowfall unavailable`;
         track.append(bar);
@@ -287,7 +298,7 @@ import { fetchForecastData, fetchResortRegistry, isGitHubPages } from './api.js'
     const rows = uniqueDates.map((date) => {
       const cols = columns.map((model) => {
         const value = model.values.find((x) => x.date === date)?.snow;
-        return `<td>${value !== null ? escapeHTML(unit(value, 'snow', 1)) : '—'}</td>`;
+        return `<td>${value !== null && value !== undefined ? escapeHTML(unit(value, 'snow', 1)) : '—'}</td>`;
       }).join('');
       return `<tr><td>${escapeHTML(dateLabel(date))}</td>${cols}</tr>`;
     }).join('');
@@ -301,6 +312,9 @@ import { fetchForecastData, fetchResortRegistry, isGitHubPages } from './api.js'
     const cards = locations.map((location) => {
       const model = modelsFor(location).find((m) => m.available && (m.hourly || []).length) || modelsFor(location).find((m) => m.available);
       const row = rowsInNextHours(model?.hourly, 24)[0];
+      const h72 = rowsInNextHours(model?.hourly, 72);
+      const snow72 = h72.length >= 72 ? sumField(h72.slice(0, 72), 'snowfall_mm') : null;
+      const snow7d = (model?.daily || []).length >= 7 ? sumField(model.daily.slice(0, 7), 'snowfall_mm') : null;
       const elevationM = finiteNumber(location.elevation_m);
       const latitude = finiteNumber(location.latitude);
       const longitude = finiteNumber(location.longitude);
@@ -308,8 +322,10 @@ import { fetchForecastData, fetchResortRegistry, isGitHubPages } from './api.js'
       const coord = latitude !== null && longitude !== null
         ? `${latitude.toFixed(3)}°, ${longitude.toFixed(3)}°` : 'Coordinates unavailable';
       const readings = [
+        ['72H SNOW', snow72 !== null ? unit(snow72, 'snow', 1) : '—'],
+        ['7D SNOW', snow7d !== null ? unit(snow7d, 'snow', 1) : '—'],
         ['AIR TEMP', row ? unit(row.temperature_c, 'temperature', 0) : '—'],
-        ['APPARENT', row ? unit(row.apparent_temperature_c, 'temperature', 0) : '—'],
+        ['0°C LEVEL', row ? unit(row.freezing_level_m, 'elevation') : '—'],
         ['WIND', row ? unit(row.wind_speed_m_s, 'wind', 0) : '—'],
         ['SNOW / HOUR', row ? unit(row.snowfall_mm, 'snow', 1) : '—'],
       ];
@@ -328,7 +344,6 @@ import { fetchForecastData, fetchResortRegistry, isGitHubPages } from './api.js'
   }
 
   function renderComparison() {
-    const locations = enabledLocations();
     const base = pickBase();
     if (!base) {
       $('#comparison-table-wrap').innerHTML = '<div class="empty-state">No location data is available.</div>';
@@ -337,18 +352,33 @@ import { fetchForecastData, fetchResortRegistry, isGitHubPages } from './api.js'
     const models = modelsFor(base);
     const rows = [
       ['Status', (m) => m.available ? 'Available' : 'Unavailable'],
-      ['Next 24h snowfall', (m) => m.available ? unit(sumField(rowsInNextHours(m.hourly), 'snowfall_mm'), 'snow', 1) : '—'],
-      ['Next 24h precipitation', (m) => m.available ? unit(sumField(rowsInNextHours(m.hourly), 'precipitation_mm'), 'precip', 0) : '—'],
-      ['Next forecast hour · air temperature', (m) => m.available ? unit(rowsInNextHours(m.hourly, 48)[0]?.temperature_c, 'temperature', 0) : '—'],
-      ['Peak gust · next 24h', (m) => {
+      ['Next 24h snowfall', (m) => {
         if (!m.available) return '—';
-        const speeds = rowsInNextHours(m.hourly)
+        const h24 = rowsInNextHours(m.hourly, 24);
+        return h24.length >= 24 ? unit(sumField(h24.slice(0, 24), 'snowfall_mm'), 'snow', 1) : '—';
+      }],
+      ['Next 72h snowfall', (m) => {
+        if (!m.available) return '—';
+        const h72 = rowsInNextHours(m.hourly, 72);
+        return h72.length >= 72 ? unit(sumField(h72.slice(0, 72), 'snowfall_mm'), 'snow', 1) : '—';
+      }],
+      ['7-day snowfall', (m) => m.available && (m.daily || []).length >= 7 ? unit(sumField(m.daily.slice(0, 7), 'snowfall_mm'), 'snow', 1) : '—'],
+      ['14-day snowfall', (m) => m.available && (m.daily || []).length >= 14 ? unit(sumField(m.daily.slice(0, 14), 'snowfall_mm'), 'snow', 1) : '—'],
+      ['Next 72h liquid precip', (m) => m.available ? unit(sumField(rowsInNextHours(m.hourly, 72), 'precipitation_mm'), 'precip', 0) : '—'],
+      ['Next forecast hour · air temp', (m) => m.available ? unit(rowsInNextHours(m.hourly, 48)[0]?.temperature_c, 'temperature', 0) : '—'],
+      ['Peak gust · next 72h', (m) => {
+        if (!m.available) return '—';
+        const speeds = rowsInNextHours(m.hourly, 72)
           .map((r) => finiteNumber(r.wind_gusts_m_s))
           .filter((value) => value !== null);
         return speeds.length ? unit(Math.max(...speeds), 'wind', 0) : '—';
       }],
     ];
-    const headerModels = models.map((model) => `<th scope="col"><span class="model-pill${MODELS[model.id]?.color === 'blue' ? ' blue' : ''}">${escapeHTML(MODELS[model.id]?.label || model.label || model.id)}</span></th>`).join('');
+    const colorClass = (id) => {
+      const c = MODELS[id]?.color;
+      return c && c !== 'pine' ? ` ${c}` : '';
+    };
+    const headerModels = models.map((model) => `<th scope="col"><span class="model-pill${colorClass(model.id)}">${escapeHTML(MODELS[model.id]?.label || model.label || model.id)}</span></th>`).join('');
     const body = rows.map(([label, get]) => `<tr><td>${escapeHTML(label)}</td>${models.map((model) => `<td>${model.available ? escapeHTML(get(model)) : `<span class="model-unavailable">${escapeHTML(model.error || 'Unavailable')}</span>`}</td>`).join('')}</tr>`).join('');
     const noSelectedModels = !models.length;
     $('#comparison-table-wrap').innerHTML = noSelectedModels

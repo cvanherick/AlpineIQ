@@ -22,6 +22,13 @@ class OpenMeteoRequestTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_request_url([], "unsupported-model")
 
+    def test_requests_horizon_appropriate_to_regional_models(self):
+        points = [{"latitude": 39.2, "longitude": -120.2, "elevation_m": 2441.4}]
+        nbm = parse_qs(urlparse(build_request_url(points, "ncep_nbm_conus")).query)
+        rrfs = parse_qs(urlparse(build_request_url(points, "ncep_rrfs_conus")).query)
+        self.assertEqual(nbm["forecast_days"], ["10"])
+        self.assertEqual(rrfs["forecast_days"], ["3"])
+
 
 if __name__ == "__main__":
     unittest.main()

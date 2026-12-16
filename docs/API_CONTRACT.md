@@ -10,7 +10,7 @@ For Palisades Tahoe, `published_resort_peak_m` is the 9,050 ft overall peak figu
 
 ## GET /api/resorts/{slug}/forecast?models=gfs_global,ecmwf_ifs025
 
-Returns the resort, a provider source object (`name`, `url`, `license`, `license_url`, `attribution`, `modifications`), `retrieved_at`, `requested_at`, `timezone`, per-model `cache` metadata, archive status, and `locations`.
+Returns the resort, a provider source object (`name`, `url`, `license`, `license_url`, `attribution`, `modifications`), `retrieved_at`, `requested_at`, `timezone`, per-model `cache` metadata, archive status, and `locations`. Supported explicit model identifiers are `gfs_global` (15 days), `ecmwf_ifs025` (15 days), `ncep_nbm_conus` (10 days), and `ncep_rrfs_conus` (3 days).
 
 Each location has `id`, `name`, `elevation_m`, `latitude`, `longitude`, `metadata_note`, coordinate/elevation source URLs, and `models`.
 

@@ -1,27 +1,32 @@
 const DAY_MS = 86_400_000;
 const NASA_WMS = 'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi';
-const LAYER = 'VIIRS_NOAA20_CorrectedReflectance_TrueColor';
+const NASA_LAYER = 'VIIRS_NOAA20_CorrectedReflectance_TrueColor';
+const NOAA_RADAR_EXPORT = 'https://mapservices.weather.noaa.gov/eventdriven/rest/services/radar/radar_base_reflectivity/MapServer/export';
 
-async function satelliteImage(bounds, date) {
-  const parameters = new URLSearchParams({
-    SERVICE: 'WMS', REQUEST: 'GetMap', VERSION: '1.1.1', LAYERS: LAYER,
-    SRS: 'EPSG:4326', STYLES: '', BBOX: bounds.join(','), WIDTH: '640',
-    HEIGHT: '480', FORMAT: 'image/png', TRANSPARENT: 'TRUE', TIME: date,
-  });
-  const response = await fetch(NASA_WMS + '?' + parameters, { signal: AbortSignal.timeout(9000) });
+async function fetchVisiblePng(url, timeoutMs = 9000, minBrightness = 12) {
+  const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
   if (!response.ok || !response.headers.get('Content-Type')?.includes('image/png')) return null;
   const image = await createImageBitmap(await response.blob());
-  // GIBS can return a solid black/transparent successful tile before processing.
+  // WMS/ArcGIS layers can return an empty transparent or blank dark frame.
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 32;
   const context = canvas.getContext('2d');
   context.drawImage(image, 0, 0, 32, 32);
   const pixels = context.getImageData(0, 0, 32, 32).data;
   for (let i = 0; i < pixels.length; i += 4) {
-    if (pixels[i + 3] && Math.max(...pixels.subarray(i, i + 3)) > 12) return image;
+    if (pixels[i + 3] && Math.max(...pixels.subarray(i, i + 3)) > minBrightness) return image;
   }
   image.close();
   return null;
+}
+
+async function satelliteImage(bounds, date) {
+  const parameters = new URLSearchParams({
+    SERVICE: 'WMS', REQUEST: 'GetMap', VERSION: '1.1.1', LAYERS: NASA_LAYER,
+    SRS: 'EPSG:4326', STYLES: '', BBOX: bounds.join(','), WIDTH: '640',
+    HEIGHT: '480', FORMAT: 'image/png', TRANSPARENT: 'TRUE', TIME: date,
+  });
+  return fetchVisiblePng(NASA_WMS + '?' + parameters, 9000, 12);
 }
 
 export async function fetchSatelliteContext(bounds) {
@@ -32,4 +37,24 @@ export async function fetchSatelliteContext(bounds) {
     if (image) return { image, date };
   }
   return null;
+}
+
+export async function fetchRadarContext(bounds) {
+  const parameters = new URLSearchParams({
+    bbox: bounds.join(','),
+    bboxSR: '4326',
+    imageSR: '4326',
+    layers: 'show:0',
+    size: '640,480',
+    format: 'png32',
+    transparent: 'true',
+    f: 'image',
+  });
+  const retrievedAt = Date.now();
+  try {
+    const image = await fetchVisiblePng(NOAA_RADAR_EXPORT + '?' + parameters, 9000, 1);
+    return { available: true, hasEchoes: Boolean(image), image, retrievedAt };
+  } catch {
+    return { available: false, hasEchoes: false, image: null, retrievedAt };
+  }
 }

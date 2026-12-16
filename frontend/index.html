@@ -3,93 +3,210 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Palisades Tahoe · AlpineIQ Terrain</title>
+<title>Palisades Tahoe · AlpineIQ Snow Map</title>
 <link rel="stylesheet" href="terrain.css">
 <script type="module" src="terrain.js"></script>
 </head>
 <body>
 <header>
-  <strong><svg width="36" height="26" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2 23 14 3l12 20H2Zm18-11 4-6 10 17H23M9 13l5-2 5 2"/></svg> ALPINE<span>IQ</span></strong>
-  <span class="site-section">Mountain atlas</span>
-  <button id="units">ft / mi</button>
+  <a class="brand" href="./" aria-label="AlpineIQ Snow Map">
+    <svg width="32" height="24" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 23 14 3l12 20H2Zm18-11 4-6 10 17H23M9 13l5-2 5 2"/>
+    </svg>
+    <strong>ALPINE<span>IQ</span></strong>
+  </a>
+  <nav class="site-nav" aria-label="Main navigation">
+    <a class="active" href="./">Snow Map</a>
+    <a href="weather.html">Model Lab</a>
+  </nav>
+  <button id="units" type="button" title="Toggle Imperial / Metric units">°F · in · ft</button>
 </header>
 <main>
-<section id="viewer" aria-label="Interactive terrain map">
-  <canvas id="scene" aria-hidden="true" hidden></canvas>
-  <canvas id="map" tabindex="0" aria-label="Drag or use arrow keys to pan, plus and minus to zoom. Select features from the directory."></canvas>
-  <div id="snow-layers" role="group" aria-label="Map layers">
-    <button type="button" data-snow="terrain" aria-pressed="true">Terrain</button>
-    <button type="button" data-snow="depth" aria-pressed="false">Snow depth</button>
-    <button type="button" data-snow="forecast" aria-pressed="false">New snow</button>
-    <button type="button" id="view-3d" aria-pressed="false" title="Toggle 3D terrain">3D</button>
+<aside aria-label="Total snowfall and mountain weather">
+  <div class="mountain-head">
+    <select id="mountain" aria-label="Mountain">
+      <option value="palisades">Palisades Tahoe</option>
+      <option value="sierra">Sierra-at-Tahoe</option>
+      <option value="mammoth">Mammoth Mountain</option>
+    </select>
+    <div class="mountain-sub">
+      <span id="mountain-meta">Sierra Nevada · 5 m USGS DEM</span>
+      <a id="resort-site" href="https://www.palisadestahoe.com/mountain-report" target="_blank" rel="noreferrer">Mountain report ↗</a>
+    </div>
   </div>
-  <div id="tools"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button id="home" aria-label="Reset view" title="Reset view">⌖</button></div>
+
+  <section id="snow-hero" aria-label="Snowfall forecast summary">
+    <div id="model-tabs" class="segmented" role="group" aria-label="Forecast model">
+      <button type="button" data-model="ncep_rrfs_conus" aria-pressed="true">RRFS<span>3 km · 72h</span></button>
+      <button type="button" data-model="ncep_nbm_conus" aria-pressed="false">NBM<span>2.5 km · 10d</span></button>
+      <button type="button" data-model="gfs_global" aria-pressed="false">GFS<span>0.25° · 14d</span></button>
+      <button type="button" data-model="ecmwf_ifs025" aria-pressed="false">ECMWF<span>0.25° · 14d</span></button>
+    </div>
+
+    <div class="hero-card" id="forecast-card">
+      <div class="hero-top">
+        <span class="hero-kicker" id="hero-kicker">TOTAL SNOWFALL · 72H</span>
+        <span class="hero-place" id="hero-place">Mountain center</span>
+      </div>
+      <div class="hero-value-row">
+        <strong id="hero-total">—</strong>
+        <span id="hero-sub">Loading snowfall…</span>
+      </div>
+
+      <div id="horizon-pills" class="horizon-pills" role="group" aria-label="Accumulation horizon"></div>
+
+      <div id="band-grid" class="band-grid" aria-label="Snowfall by elevation band"></div>
+    </div>
+
+    <div class="hero-card" id="depth-card" hidden>
+      <div class="hero-top">
+        <span class="hero-kicker">OBSERVED / MODELED DEPTH</span>
+        <span class="hero-place">NOAA NOHRSC · ~1 km</span>
+      </div>
+      <div class="hero-value-row">
+        <strong id="depth-hero">—</strong>
+        <span id="depth-sub">Select a spot on the map</span>
+      </div>
+      <button type="button" class="back-to-snow" id="back-to-snow">Back to Total Snowfall →</button>
+    </div>
+
+    <div id="snow-chart" class="panel-card" hidden>
+      <div class="chart-head">
+        <div>
+          <strong id="snow-chart-title">Snowfall timeline</strong>
+          <span id="snow-chart-max" class="muted"></span>
+        </div>
+        <div class="mode-switch" role="group" aria-label="Timeline mode">
+          <button type="button" data-mode="window" aria-pressed="true">Total</button>
+          <button type="button" data-mode="cumulative" aria-pressed="false">Scrub</button>
+          <button type="button" data-mode="step" aria-pressed="false">Step</button>
+        </div>
+      </div>
+      <div id="snow-bars" role="group" aria-label="Snowfall intervals"></div>
+      <div class="snow-chart-axis"><span id="snow-chart-start"></span><span id="snow-chart-end"></span></div>
+
+      <div id="snow-time" hidden>
+        <div class="time-row">
+          <span id="snow-window"></span>
+          <select id="snow-period" aria-label="Step accumulation length" hidden>
+            <option value="1">1 hr</option>
+            <option value="3">3 hr</option>
+            <option value="6">6 hr</option>
+            <option value="12">12 hr</option>
+          </select>
+        </div>
+        <div class="timeline">
+          <button type="button" id="snow-prev" aria-label="Previous step">‹</button>
+          <input id="snow-hour" type="range" min="0" max="0" value="0" aria-label="Forecast time">
+          <button type="button" id="snow-next" aria-label="Next step">›</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="spot-card" class="panel-card">
+      <div class="spot-head">
+        <div>
+          <strong id="spot-title">Mountain center</strong>
+          <span id="spot-elev" class="muted">Tap any spot on the map</span>
+        </div>
+        <button type="button" id="spot-reset" hidden>Reset</button>
+      </div>
+      <div id="spot-grid" class="spot-grid"></div>
+      <div id="spot-note" class="spot-note"></div>
+    </div>
+
+    <details id="compare-panel" class="panel-card">
+      <summary>Compare all models at this spot</summary>
+      <div class="compare-actions">
+        <span id="compare-meta" class="muted">RRFS, NBM, GFS &amp; ECMWF</span>
+        <button type="button" id="compare-refresh">Refresh</button>
+      </div>
+      <div id="compare-body" class="compare-body">Expand to fetch side-by-side totals across all 4 models.</div>
+    </details>
+  </section>
+
+  <div id="snow-status" role="status"></div>
+  <div id="context-status" role="status"></div>
+  <footer>
+    Forecasts are provider downscaling, not trail-scale validation or safety advice ·
+    <a href="weather.html">Point Forecast &amp; Archive ↗</a>
+  </footer>
+</aside>
+
+<section id="viewer" aria-label="Interactive snowfall and terrain map">
+  <canvas id="scene" aria-hidden="true" hidden></canvas>
+  <canvas id="map" tabindex="0" aria-label="Drag or use arrow keys to pan, plus and minus to zoom, click any spot to inspect snowfall and weather."></canvas>
+
+  <div id="overlay-bar">
+    <div id="snow-layers" role="group" aria-label="Map overlays">
+      <button type="button" data-snow="total" aria-pressed="true">Total Snow</button>
+      <button type="button" data-snow="depth" aria-pressed="false">Snow Depth</button>
+      <button type="button" data-snow="freeze" aria-pressed="false">Freezing Lvl</button>
+      <button type="button" data-snow="precip" aria-pressed="false">Precip</button>
+      <button type="button" data-snow="wind" aria-pressed="false">Wind</button>
+      <button type="button" id="more-layers-btn" aria-expanded="false" aria-controls="layers-popover">Layers ▾</button>
+      <button type="button" id="view-3d" aria-pressed="false" title="Toggle 3D terrain">3D</button>
+    </div>
+
+    <div id="layers-popover" hidden role="region" aria-label="All overlays and terrain options">
+      <div class="pop-group">
+        <div class="pop-title">Primary weather overlay</div>
+        <div class="pop-pills" id="all-layer-pills">
+          <button type="button" data-snow="total" aria-pressed="true">Total Snow</button>
+          <button type="button" data-snow="depth" aria-pressed="false">Snow Depth</button>
+          <button type="button" data-snow="freeze" aria-pressed="false">Freezing Lvl</button>
+          <button type="button" data-snow="precip" aria-pressed="false">Liquid Precip</button>
+          <button type="button" data-snow="temp" aria-pressed="false">Temperature</button>
+          <button type="button" data-snow="wind" aria-pressed="false">Wind &amp; Gusts</button>
+          <button type="button" data-snow="cloud" aria-pressed="false">Cloud Cover</button>
+          <button type="button" data-snow="terrain" aria-pressed="false">Terrain Only</button>
+        </div>
+      </div>
+
+      <div class="pop-group">
+        <div class="pop-title">Stackable live overlays</div>
+        <label><input id="ctx-radar" type="checkbox">Live Radar (NOAA MRMS)</label>
+        <label><input id="ctx-satellite" type="checkbox">Satellite (NASA VIIRS)</label>
+        <label><input id="ctx-rock" type="checkbox">Cliffs &amp; Bare Rock (OSM)</label>
+        <label><input id="opt-badges" type="checkbox" checked>Value badges on map</label>
+        <label><input id="opt-grid" type="checkbox">Model sample grid</label>
+      </div>
+
+      <div class="pop-group">
+        <div class="pop-title">Base terrain</div>
+        <div id="layers" class="pop-pills" role="group" aria-label="Terrain style">
+          <button type="button" aria-pressed="true">Relief</button>
+          <button type="button" aria-pressed="false">Slope</button>
+          <button type="button" aria-pressed="false">Aspect</button>
+        </div>
+        <div id="checks" class="pop-checks">
+          <label><input type="checkbox" checked id="peak">Peaks</label>
+          <label><input type="checkbox" checked id="lines">Contours</label>
+          <label><input type="checkbox" id="run">Trails &amp; lifts</label>
+        </div>
+        <div id="terrain-legend"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tools">
+    <button id="in" type="button" aria-label="Zoom in">+</button>
+    <button id="out" type="button" aria-label="Zoom out">−</button>
+    <button id="home" type="button" aria-label="Reset view" title="Reset view">⌖</button>
+  </div>
   <div id="north">N<br><span>▲</span></div>
   <div id="view-note" role="status" hidden></div>
-  <output id="cursor">Loading terrain…</output>
-  <div id="scale"></div>
-  <div id="credits"><a href="https://www.usgs.gov/3d-elevation-program">USGS 3DEP</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>
-</section>
-<aside>
-  <h1><select id="mountain" aria-label="Mountain">
-    <option value="palisades">Palisades Tahoe</option>
-    <option value="sierra">Sierra-at-Tahoe</option>
-    <option value="mammoth">Mammoth Mountain</option>
-  </select></h1>
-  <section id="snow-info" aria-label="Snow layer details" hidden>
-    <fieldset id="snow-view" hidden>
-      <legend>Forecast view</legend>
-      <button type="button" id="snow-hourly" aria-pressed="true">Hourly</button>
-      <button type="button" id="snow-daily" aria-pressed="false">14 days</button>
-    </fieldset>
-    <div id="snow-chart" hidden>
-      <div class="snow-chart-heading"><strong id="snow-chart-title"></strong><span id="snow-chart-max"></span></div>
-      <div id="snow-bars" role="group" aria-label="Snowfall totals"></div>
-      <div class="snow-chart-axis"><span id="snow-chart-start"></span><span id="snow-chart-end"></span></div>
-      <div id="snow-chart-location"></div>
-    </div>
-    <div id="snow-status" role="status"></div>
-    <div id="snow-time" hidden>
-      <label id="snow-period-label" for="snow-period">Accumulation</label>
-      <select id="snow-period">
-        <option value="1">1 hour</option><option value="3">3 hours</option>
-        <option value="6">6 hours</option><option value="12">12 hours</option>
-      </select>
-      <div class="timeline">
-        <button type="button" id="snow-prev" aria-label="Previous hour">‹</button>
-        <input id="snow-hour" type="range" min="0" max="0" value="0" aria-label="Forecast hour">
-        <button type="button" id="snow-next" aria-label="Next hour">›</button>
-      </div>
-      <div id="snow-window"></div>
-    </div>
+
+  <div id="map-legend" hidden>
+    <div class="legend-title" id="legend-title">Total snowfall</div>
     <div id="snow-colors"></div>
     <div id="snow-unit"></div>
-    <div id="snow-point" aria-live="polite"></div>
-    <div id="snow-context" hidden>
-      <label><input id="snow-context-toggle" type="checkbox">Satellite and rock context</label>
-      <div id="snow-context-status" role="status"></div>
-    </div>
-  </section>
-  <details id="map-options">
-    <summary>Map options</summary>
-    <div id="layers" role="group" aria-label="Terrain style">
-      <button type="button" aria-pressed="true">Relief</button>
-      <button type="button" aria-pressed="false">Slope</button>
-      <button type="button" aria-pressed="false">Aspect</button>
-    </div>
-  <div id="checks">
-    <label><input type="checkbox" checked id="run">Runs</label>
-    <label><input type="checkbox" checked id="lift">Lifts</label>
-    <label><input type="checkbox" checked id="peak">Peaks</label>
-    <label><input type="checkbox" checked id="lines">Contours</label>
   </div>
-  <div id="legend"></div>
-  </details>
-  <article aria-live="polite" id="detail">Select a line or peak to inspect its terrain.</article>
-  <input id="search" type="search" placeholder="Find a run, lift or peak" aria-label="Search mountain features">
-  <div id="count"></div>
-  <div id="directory"></div>
-  <footer><a id="resort-site" href="https://www.palisadestahoe.com/mountain-information/trail-maps">Resort maps ↗</a> · <a href="weather.html">Palisades weather ↗</a></footer>
-</aside>
+
+  <output id="cursor">Loading terrain…</output>
+  <div id="scale"></div>
+  <div id="credits"><a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noreferrer">USGS 3DEP</a> · <a href="https://open-meteo.com/en/docs" target="_blank" rel="noreferrer">Open-Meteo</a> · <a href="https://www.noaa.gov/" target="_blank" rel="noreferrer">NOAA</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OSM</a></div>
+</section>
 </main>
-</body></html>
+</body>
+</html>

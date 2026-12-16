@@ -1,7 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchNewSnow, fetchSnowDepth, fetchSnowOutlook, FORECAST_MODEL, HOUR, totalSnow } from '../frontend/snow-data.js';
-import { buildSnowScale, depthColor } from '../frontend/snow-scale.js';
+import {
+  elevationBandCells,
+  fetchMapForecast,
+  fetchNewSnow,
+  fetchSnowDepth,
+  fetchSnowOutlook,
+  fetchSpotComparison,
+  FORECAST_MODEL,
+  HOUR,
+  snowLiquidRatio,
+  totalDailySnow,
+  totalSnow,
+} from '../frontend/snow-data.js';
+import { buildSnowScale, depthColor, freezingLevelRgba, overlayRgba } from '../frontend/snow-scale.js';
 
 test('hourly RRFS data preserves sample elevations and keeps zeros and gaps distinct', async t => {
   const start = Date.UTC(2026, 11, 16, 19);
@@ -113,4 +125,115 @@ test('depth colors vary smoothly and clamp to the resort scale', () => {
   assert.equal(depthColor(range, .1), depthColor(range, .2));
   assert.notEqual(depthColor(range, .31), depthColor(range, .32));
   assert.equal(depthColor(range, 2), depthColor(range, .8));
+});
+
+test('multi-model map forecast parses extended weather variables and guards incomplete totals', async t => {
+  t.mock.method(Date, 'now', () => Date.UTC(2026, 11, 16, 18, 10));
+  t.mock.method(globalThis, 'fetch', async url => {
+    const params = new URL(url).searchParams;
+    assert.equal(params.get('models'), 'ncep_nbm_conus');
+    assert.equal(params.get('forecast_days'), '10');
+    assert.equal(params.get('wind_speed_unit'), 'ms');
+    return Response.json({
+      latitude: 39.004,
+      longitude: -120.004,
+      elevation: 2200,
+      timezone: 'America/Los_Angeles',
+      utc_offset_seconds: -28800,
+      hourly_units: {
+        time: 'iso8601',
+        snowfall: 'cm',
+        precipitation: 'mm',
+        temperature_2m: '°C',
+        wind_speed_10m: 'm/s',
+        wind_gusts_10m: 'm/s',
+        freezing_level_height: 'm',
+      },
+      hourly: {
+        time: ['2026-12-16T11:00', '2026-12-16T12:00'],
+        snowfall: [1.5, 2.5],
+        precipitation: [2.0, 2.0],
+        temperature_2m: [-2.0, -3.0],
+        wind_speed_10m: [6.0, 8.0],
+        wind_gusts_10m: [11.0, 14.0],
+        wind_direction_10m: [250, 260],
+        freezing_level_height: [2050, 1950],
+        cloud_cover: [90, 100],
+      },
+      daily_units: { time: 'iso8601', snowfall_sum: 'cm' },
+      daily: {
+        time: ['2026-12-17', '2026-12-18'],
+        snowfall_sum: [10, 15],
+        precipitation_sum: [12, 18],
+      },
+    });
+  });
+
+  const data = await fetchMapForecast('ncep_nbm_conus', [-120.01, 39, -120, 39.01], () => 2200);
+  const [cell] = data.cells;
+  assert.equal(data.endTimes.length, 2);
+  assert.equal(totalSnow(cell, data.endTimes[1], 2), 0.04);
+  assert.equal(totalDailySnow(cell, data.dates, 2), 0.25);
+  assert.equal(totalDailySnow(cell, data.dates, 5), null);
+  assert.equal(cell.freezeByEnd.get(data.endTimes[0]), 2050);
+  assert.equal(cell.cloudByEnd.get(data.endTimes[1]), 100);
+  assert.equal(snowLiquidRatio(0.04, 4.0), 10);
+  assert.equal(snowLiquidRatio(0.04, 0.1), null);
+});
+
+test('elevationBandCells selects low, mid, and peak samples over the resort extent', () => {
+  const cells = [
+    { bounds: [0, 0, 1, 1], elevation: 1900 },
+    { bounds: [0, 0, 1, 1], elevation: 2300 },
+    { bounds: [0, 0, 1, 1], elevation: 2700 },
+    { bounds: [5, 5, 6, 6], elevation: 3200 },
+  ];
+  const bands = elevationBandCells(cells, [0, 0, 1, 1]);
+  assert.equal(bands.low.elevation, 1900);
+  assert.equal(bands.mid.elevation, 2300);
+  assert.equal(bands.peak.elevation, 2700);
+});
+
+test('fetchSpotComparison preserves explicit model errors alongside available models', async t => {
+  t.mock.method(globalThis, 'fetch', async url => {
+    const params = new URL(url).searchParams;
+    const model = params.get('models');
+    if (model === 'ecmwf_ifs025') return new Response('{}', { status: 503 });
+    if (model === 'ncep_rrfs_conus') {
+      return Response.json({
+        latitude: 39.2, longitude: -120.2, elevation: 2400,
+        hourly_units: { time: 'unixtime', snowfall: 'cm' },
+        hourly: { time: [Math.ceil(Date.now() / 1000 + 3600)], snowfall: [1] },
+      });
+    }
+    return Response.json({
+      latitude: 39.2, longitude: -120.2, elevation: 2400,
+      timezone: 'America/Los_Angeles', utc_offset_seconds: -28800,
+      hourly_units: { time: 'iso8601', snowfall: 'cm' },
+      hourly: { time: ['2026-12-16T15:00'], snowfall: [1] },
+      daily_units: { time: 'iso8601', snowfall_sum: 'cm' },
+      daily: { time: ['2026-12-17'], snowfall_sum: [5] },
+    });
+  });
+
+  const results = await fetchSpotComparison(-120.2, 39.2, 2400);
+  assert.equal(results.length, 4);
+  const ecmwf = results.find(r => r.id === 'ecmwf_ifs025');
+  assert.equal(ecmwf.available, false);
+  assert.match(ecmwf.error, /HTTP 503/);
+  const gfs = results.find(r => r.id === 'gfs_global');
+  assert.equal(gfs.available, true);
+  assert.equal(gfs.snow14d, null);
+});
+
+test('freezing level and overlay scales classify warm, transition, and alpine snow zones', () => {
+  const cold = freezingLevelRgba(2600, 2000);
+  const line = freezingLevelRgba(2010, 2000);
+  const warm = freezingLevelRgba(1700, 2000);
+  assert.ok(cold[2] > cold[0]);
+  assert.ok(line[0] > 200 && line[1] > 180);
+  assert.ok(warm[0] > warm[2]);
+  assert.equal(freezingLevelRgba(2000, null), null);
+  assert.equal(overlayRgba('snow', null), null);
+  assert.ok(overlayRgba('snow', 0.3)[3] > overlayRgba('snow', 0)[3]);
 });
