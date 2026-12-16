@@ -1,0 +1,80 @@
+import unittest
+
+from backend.app.registry import _public_record, get_resort, list_resorts
+
+
+class ResortRegistryTests(unittest.TestCase):
+    def test_only_sourced_palisades_points_are_forecast_enabled(self):
+        resorts = list_resorts()
+        enabled = [resort["slug"] for resort in resorts if resort["forecast_available"]]
+        self.assertEqual(enabled, ["palisades-tahoe"])
+        palisades = get_resort("palisades-tahoe")
+        self.assertEqual(palisades["status"].split(" (")[0], "Open for 2026/27 season")
+        self.assertTrue(palisades["status_source"])
+        self.assertEqual([point["id"] for point in palisades["elevation_points"]], ["base", "mid", "summit"])
+
+    def test_expansion_status_is_sourced_but_forecasts_wait_for_point_metadata(self):
+        resorts = list_resorts()
+        planned = [resort for resort in resorts if not resort["forecast_available"]]
+        self.assertGreaterEqual(len(planned), 11)
+        for resort in planned:
+            self.assertTrue(resort["status"].startswith("Open for 2026/27 season"))
+            self.assertTrue(resort["status_source_url"])
+            self.assertEqual(resort["status_checked_at"], "2026-12-11")
+            self.assertIsNone(resort["coordinates"])
+            self.assertFalse(resort["elevation_points"])
+            self.assertIn("authoritative coordinates", resort["unavailable_reason"])
+
+    def test_registry_has_twelve_resorts_and_published_elevations_are_separate(self):
+        resorts = list_resorts()
+        self.assertEqual(len(resorts), 12)
+        by_slug = {resort["slug"]: resort for resort in resorts}
+        self.assertEqual(
+            by_slug["sierra-at-tahoe"]["published_elevations"]["base"]["feet"], 6640
+        )
+        self.assertEqual(
+            by_slug["sierra-at-tahoe"]["published_elevations"]["summit"]["feet"], 8852
+        )
+        self.assertIsNone(by_slug["boreal"]["published_elevations"])
+        self.assertIn("over 8,000 ft", by_slug["donner-ski-ranch"]["elevation_note"])
+        self.assertEqual(by_slug["alpine-meadows"]["area_of"], "palisades-tahoe")
+
+    def test_status_label_reflects_checked_status_code(self):
+        checked_closed = _public_record(
+            {
+                "slug": "example",
+                "name": "Example",
+                "operating_status": "closed_for_2026_27_season",
+                "status_checked_at": "2026-12-11",
+                "status_source_url": "https://example.com/status",
+                "locations": [],
+            }
+        )
+        self.assertTrue(checked_closed["status"].startswith("Closed for 2026/27 season"))
+        self.assertNotIn("Open", checked_closed["status"])
+
+        unknown = _public_record(
+            {
+                "slug": "example",
+                "name": "Example",
+                "operating_status": "not_verified",
+                "status_checked_at": "2026-12-11",
+                "status_source_url": "https://example.com/status",
+                "locations": [],
+            }
+        )
+        self.assertEqual(unknown["status"], "unknown")
+        self.assertIsNone(unknown["status_source"])
+
+    def test_published_resort_peak_is_distinct_from_forecast_summit_point(self):
+        palisades = get_resort("palisades-tahoe")
+        summit = next(point for point in palisades["locations"] if point["id"] == "summit")
+        self.assertEqual(palisades["published_resort_peak_ft"], 9050)
+        self.assertEqual(summit["name"], "Granite Chief Summit forecast point")
+        self.assertEqual(summit["elevation_m"], 2745.0288)
+        self.assertIn("9,006 ft", summit["metadata_note"])
+        self.assertIn("9,050 ft", summit["metadata_note"])
+
+
+if __name__ == "__main__":
+    unittest.main()
