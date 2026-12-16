@@ -3,7 +3,8 @@ import { createSnowOverlay } from './snow-overlay.js';
 
 const $ = id => document.getElementById(id);
 const mountain = $('mountain');
-const slug = new URLSearchParams(location.search).get('mountain');
+const requestedMountain = new URLSearchParams(location.search).get('mountain');
+const slug = requestedMountain === 'alpine-meadows' ? 'palisades' : requestedMountain;
 if ([...mountain.options].some(o => o.value === slug)) mountain.value = slug;
 
 const root = mountain.value + '/';
@@ -123,6 +124,13 @@ function init([meta,features,buffer]) {
     f.path=new Path2D();
     f.xy.forEach(p=>f.path.lineTo(...p));
   }
+  const connector = features.find(f => f.kind === 'lift' && f.name === 'Base to Base Gondola');
+  const mountainAreas = connector && mountain.value === 'palisades'
+    ? [
+      { name: 'Olympic Valley', point: connector.xy.reduce((north, point) => point[1] < north[1] ? point : north) },
+      { name: 'Alpine Meadows', point: connector.xy.reduce((south, point) => point[1] > south[1] ? point : south) },
+    ]
+    : [];
   const visible = f => $(f.kind).checked;
   let W,H,cx,cy,scale,base;
   const scene = $('scene');
@@ -218,6 +226,21 @@ function init([meta,features,buffer]) {
     }
     const used=[[0,0,275,105],[W-65,0,W,250],[0,H-70,260,H]];
     ctx.textAlign='center';ctx.lineJoin='round';
+    ctx.font = 'bold 13px system-ui';
+    for (const area of mountainAreas) {
+      const [x, y] = project(area.point);
+      const width = ctx.measureText(area.name).width + 16;
+      if (x < width / 2 || x > W - width / 2 || y < 36 || y > H - 15 ||
+          used.some(([l, t, a, b]) => x + width / 2 > l && x - width / 2 < a && y > t && y - 25 < b)) continue;
+      used.push([x - width / 2, y - 25, x + width / 2, y + 4]);
+      ctx.fillStyle = '#153c41ef';
+      ctx.beginPath();
+      ctx.roundRect(x - width / 2, y - 24, width, 21, 6);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(area.name, x, y - 9);
+    }
+
     for(const f of active.reverse().sort((a,b)=>Number(b===selected)-Number(a===selected)||Number(b.kind==='peak')-Number(a.kind==='peak'))){
       const peak=f.kind==='peak';
       if(f!==selected && (f.kind==='run' && scale<base*2.3 || f.name==='Unnamed segment')) continue;

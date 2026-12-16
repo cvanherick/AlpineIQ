@@ -32,3 +32,21 @@ export function buildSnowScale(cells, valueAt, resortBounds) {
     },
   };
 }
+
+const DEPTH_COLORS = [
+  [221, 240, 239], [145, 205, 226], [76, 147, 203], [75, 89, 178], [116, 47, 133],
+];
+
+export function depthColor(range, value) {
+  const [low, high] = range;
+  const proportion = low === high ? (low > 0 ? .5 : 0) :
+    Math.max(0, Math.min(1, (value - low) / (high - low)));
+  const last = DEPTH_COLORS.length - 1;
+  const stop = proportion * last;
+  const lower = Math.min(last - 1, Math.floor(stop));
+  const fraction = stop - lower;
+  const rgb = DEPTH_COLORS[lower].map((channel, i) =>
+    Math.round(channel + (DEPTH_COLORS[lower + 1][i] - channel) * fraction),
+  );
+  return 'rgb(' + rgb.join(',') + ')';
+}
