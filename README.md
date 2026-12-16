@@ -4,7 +4,7 @@ AlpineIQ is an open mountain-weather forecasting and ski-intelligence project. I
 
 ## Terrain atlas
 
-The home page maps Palisades Tahoe (Olympic Valley), Sierra-at-Tahoe, and Mammoth Mountain. Explore shaded relief, slope, aspect, and contours alongside mapped runs, lifts, and summits. Select a line for its ground elevation profile. See the [terrain data and methods](docs/TERRAIN.md). The Palisades forecast is available from the Weather link.
+The home page maps Palisades Tahoe (Olympic Valley), Sierra-at-Tahoe, and Mammoth Mountain in 2D and 3D. Switch between terrain, NOAA snow depth estimates, and hourly RRFS new snowfall. Select a spot or search for a run or lift to compare different parts of a mountain. See the [terrain and snow sources](docs/TERRAIN.md) for model resolution and limitations. The original Palisades forecast is available from the Weather link.
 
 ## Current state
 

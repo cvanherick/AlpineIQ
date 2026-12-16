@@ -10,26 +10,58 @@
 <body>
 <header>
   <strong><svg width="36" height="26" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2 23 14 3l12 20H2Zm18-11 4-6 10 17H23M9 13l5-2 5 2"/></svg> ALPINE<span>IQ</span></strong>
-  <nav><b>Terrain</b><a href="weather.html">Palisades weather</a></nav>
+  <span class="site-section">Mountain atlas</span>
   <button id="units">ft / mi</button>
 </header>
 <main>
 <section id="viewer" aria-label="Interactive terrain map">
-  <canvas tabindex="0" aria-label="Drag or use arrow keys to pan, plus and minus to zoom. Select features from the directory."></canvas>
-  <div id="layers"><button aria-pressed="true">Relief</button><button aria-pressed="false">Slope</button><button aria-pressed="false">Aspect</button></div>
+  <canvas id="scene" aria-hidden="true" hidden></canvas>
+  <canvas id="map" tabindex="0" aria-label="Drag or use arrow keys to pan, plus and minus to zoom. Select features from the directory."></canvas>
+  <div id="snow-layers" role="group" aria-label="Map layers">
+    <button type="button" data-snow="terrain" aria-pressed="true">Terrain</button>
+    <button type="button" data-snow="depth" aria-pressed="false">Snow depth</button>
+    <button type="button" data-snow="forecast" aria-pressed="false">New snow</button>
+    <button type="button" id="view-3d" aria-pressed="false" title="Toggle 3D terrain">3D</button>
+  </div>
   <div id="tools"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button id="home" aria-label="Reset view" title="Reset view">⌖</button></div>
-  <div id="north">N<br>▲</div>
+  <div id="north">N<br><span>▲</span></div>
+  <div id="view-note" role="status" hidden></div>
   <output id="cursor">Loading terrain…</output>
   <div id="scale"></div>
   <div id="credits"><a href="https://www.usgs.gov/3d-elevation-program">USGS 3DEP</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>
 </section>
 <aside>
-  <small>CALIFORNIA TERRAIN ATLAS</small>
   <h1><select id="mountain" aria-label="Mountain">
     <option value="palisades">Palisades Tahoe</option>
     <option value="sierra">Sierra-at-Tahoe</option>
     <option value="mammoth">Mammoth Mountain</option>
   </select></h1>
+  <section id="snow-info" aria-label="Snow layer details" hidden>
+    <div id="snow-status" role="status"></div>
+    <div id="snow-time" hidden>
+      <label for="snow-period">Accumulation</label>
+      <select id="snow-period">
+        <option value="1">1 hour</option><option value="3">3 hours</option>
+        <option value="6">6 hours</option><option value="12">12 hours</option>
+      </select>
+      <div class="timeline">
+        <button type="button" id="snow-prev" aria-label="Previous hour">‹</button>
+        <input id="snow-hour" type="range" min="0" max="0" value="0" aria-label="Forecast hour">
+        <button type="button" id="snow-next" aria-label="Next hour">›</button>
+      </div>
+      <div id="snow-window"></div>
+    </div>
+    <div id="snow-colors"></div>
+    <div id="snow-unit"></div>
+    <div id="snow-point" aria-live="polite"></div>
+  </section>
+  <details id="map-options">
+    <summary>Map options</summary>
+    <div id="layers" role="group" aria-label="Terrain style">
+      <button type="button" aria-pressed="true">Relief</button>
+      <button type="button" aria-pressed="false">Slope</button>
+      <button type="button" aria-pressed="false">Aspect</button>
+    </div>
   <div id="checks">
     <label><input type="checkbox" checked id="run">Runs</label>
     <label><input type="checkbox" checked id="lift">Lifts</label>
@@ -37,11 +69,12 @@
     <label><input type="checkbox" checked id="lines">Contours</label>
   </div>
   <div id="legend"></div>
+  </details>
   <article aria-live="polite" id="detail">Select a line or peak to inspect its terrain.</article>
   <input id="search" type="search" placeholder="Find a run, lift or peak" aria-label="Search mountain features">
   <div id="count"></div>
   <div id="directory"></div>
-  <footer>Approximate terrain and mapped segments. No live operations or boundary information. <a href="https://www.palisadestahoe.com/mountain-information/trail-maps">Resort maps ↗</a></footer>
+  <footer><a id="resort-site" href="https://www.palisadestahoe.com/mountain-information/trail-maps">Resort maps ↗</a> · <a href="weather.html">Palisades weather ↗</a></footer>
 </aside>
 </main>
 </body></html>

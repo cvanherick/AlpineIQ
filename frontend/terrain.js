@@ -1,16 +1,19 @@
+import { createTerrain3D } from './terrain-3d.js';
+import { createSnowOverlay } from './snow-overlay.js';
+
 const $ = id => document.getElementById(id);
 const mountain = $('mountain');
 const slug = new URLSearchParams(location.search).get('mountain');
 if ([...mountain.options].some(o => o.value === slug)) mountain.value = slug;
-mountain.onchange = () => location.assign('?mountain=' + mountain.value);
+
 const root = mountain.value + '/';
 document.title = mountain.selectedOptions[0].text + ' · AlpineIQ Terrain';
 if (mountain.value !== 'palisades') {
-  document.querySelector('footer a').href = mountain.value === 'sierra'
+  $('resort-site').href = mountain.value === 'sierra'
     ? 'https://www.sierraattahoe.com/' : 'https://www.mammothmountain.com/';
-  document.querySelector('footer a').textContent = 'Resort site ↗';
+  $('resort-site').textContent = 'Resort site ↗';
 }
-const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+const canvas = $('map'), ctx = canvas.getContext('2d');
 const colors = {novice:'#16885e',easy:'#16885e',intermediate:'#176bc9',advanced:'#192539',
   expert:'#713298',extreme:'#713298',lift:'#b0441b',peak:'#123b40',unknown:'#726d67'};
 const slope = ['#abcabe','#f0db91','#efa153','#d5684a','#8b3555','#532763'];
@@ -44,6 +47,25 @@ function init([meta,features,buffer]) {
   }
   const index = (x,y) => clamp(Math.floor(y/my),0,h-1)*w+clamp(Math.floor(x/mx),0,w-1);
   const altitude = p => z[index(...p)]/10;
+  const toMap = (lon, lat) => [(lon - west) * mx / dx, (north - lat) * my / dy];
+  const toCoords = ([x, y]) => [west + x / mx * dx, north - y / my * dy];
+  const bounds = [west, north - h * dy, west + w * dx, north];
+  let textureDirty = true;
+  let sampledPoint;
+  const snow = createSnowOverlay({
+    bounds, size: [w, h], toMap,
+    elevationAt: (lon, lat) => altitude(toMap(lon, lat)),
+    useMetric: () => metric,
+    initial: new URLSearchParams(location.search).get('snow'),
+    redraw: () => { textureDirty = true; draw(); },
+    resetPoint: () => { sampledPoint = null; },
+  });
+  mountain.onchange = () => {
+    const params = new URLSearchParams({ mountain: mountain.value });
+    if (snow.active()) params.set('snow', snow.active());
+    if (show3D) params.set('view', '3d');
+    location.assign('?' + params);
+  };
   const angle=new Float32Array(z.length), facing=new Uint8Array(z.length);
   const shade=new Float32Array(z.length);
   for(let i=0;i<z.length;i++){
@@ -74,6 +96,7 @@ function init([meta,features,buffer]) {
       data[4*i+3]=255;
     }
     rc.putImageData(pixels,0,0);
+    textureDirty = true;
     legend();
   }
   function legend(){
@@ -91,8 +114,17 @@ function init([meta,features,buffer]) {
   }
   const visible = f => $(f.kind).checked;
   let W,H,cx,cy,scale,base;
-  const project=([x,y])=>[W/2+(x-cx)*scale,H/2+(y-cy)*scale];
-  const inverse=(x,y)=>[cx+(x-W/2)/scale,cy+(y-H/2)/scale];
+  const scene = $('scene');
+  const texture = document.createElement('canvas');
+  // Power-of-two textures allow mipmaps on WebGL 1 when zoomed out.
+  texture.width = w > 1500 ? 2048 : 1024;
+  texture.height = 1024;
+  let renderer, show3D = false, rotation = -.24, tilt = .88;
+  const view = () => ({ width: W, height: H, cx, cy, scale, rotation, tilt });
+  const project = ([x, y]) => show3D
+    ? renderer.project(x, y, view()) : [W / 2 + (x - cx) * scale, H / 2 + (y - cy) * scale];
+  const inverse = (x, y) => show3D
+    ? renderer.pick(x, y, view()) : [cx + (x - W / 2) / scale, cy + (y - H / 2) / scale];
   function fit(points){
     const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
     const a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);
@@ -100,38 +132,68 @@ function init([meta,features,buffer]) {
     scale=Math.min(W*.9/Math.max(1,b-a),H*.72/Math.max(1,d-c),base*12);
   }
   function home(){
-    W=canvas.clientWidth;H=canvas.clientHeight;
+    W=$('viewer').clientWidth;H=$('viewer').clientHeight;
     const ratio=window.devicePixelRatio||1;
     canvas.width=W*ratio;canvas.height=H*ratio;
     ctx.setTransform(ratio,0,0,ratio,0,0);
+    if (renderer && (scene.width !== canvas.width || scene.height !== canvas.height)) {
+      scene.width = canvas.width; scene.height = canvas.height;
+    }
     base=Math.min(W/(w*mx),H/(h*my));
     fit(features.filter(f=>f.kind!=='peak').flatMap(f=>f.xy));
     draw();
   }
-  function draw(){
-    cx=clamp(cx,0,w*mx);cy=clamp(cy,0,h*my);
-    ctx.clearRect(0,0,W,H);
-    ctx.save();
-    ctx.translate(...project([0,0]));ctx.scale(scale,scale);
-    ctx.drawImage(raster,0,0,w*mx,h*my);
-    ctx.lineCap=ctx.lineJoin='round';
-    const active=features.filter(visible).sort((a,b)=>Number(a===selected)-Number(b===selected)||Number(a.kind==='lift')-Number(b.kind==='lift'));
+  function drawTexture(target, active, strokeScale) {
+    target.save();
+    target.beginPath();
+    target.rect(0, 0, w * mx, h * my);
+    target.clip();
+    target.drawImage(raster, 0, 0, w * mx, h * my);
+    snow.paint(target);
+    target.lineCap=target.lineJoin='round';
     for(const f of active){
       if(f.kind==='peak') continue;
       const lift=f.kind==='lift', focus=f===selected;
-      ctx.globalAlpha = focus ? 1 : selected ? 0.36 : layer ? 0.54 : 0.95;
-      ctx.strokeStyle=focus?'#fff6c2':'#ffffffbf';
-      ctx.lineWidth=(focus?7:lift?3.5:2.8)/scale;
-      ctx.stroke(f.path);
-      ctx.strokeStyle=focus?'#e65015':f.color;
-      ctx.lineWidth=(focus?4:lift?2:1.55)/scale;
-      if(lift) ctx.setLineDash([5/scale,3/scale]);
-      ctx.stroke(f.path);ctx.setLineDash([]);
+      target.globalAlpha = focus ? 1 : selected ? 0.36 : layer ? 0.54 : 0.95;
+      target.strokeStyle=focus?'#fff6c2':'#ffffffbf';
+      target.lineWidth=(focus?7:lift?3.5:2.8)/strokeScale;
+      target.stroke(f.path);
+      target.strokeStyle=focus?'#e65015':f.color;
+      target.lineWidth=(focus?4:lift?2:1.55)/strokeScale;
+      if(lift) target.setLineDash([5/strokeScale,3/strokeScale]);
+      target.stroke(f.path);target.setLineDash([]);
       if(lift) for(const p of [f.xy[0],f.xy.at(-1)]){
-        ctx.fillStyle='#812e13';ctx.fillRect(p[0]-2/scale,p[1]-2/scale,4/scale,4/scale);
+        target.fillStyle='#812e13';target.fillRect(p[0]-2/strokeScale,p[1]-2/strokeScale,4/strokeScale,4/strokeScale);
       }
     }
-    ctx.restore();
+    target.restore();
+  }
+
+  function refreshTexture(active) {
+    const target = texture.getContext('2d');
+    const textureScaleX = texture.width / (w * mx);
+    const textureScaleY = texture.height / (h * my);
+    target.setTransform(textureScaleX, 0, 0, textureScaleY, 0, 0);
+    drawTexture(target, active, Math.min(textureScaleX, textureScaleY) * 1.35);
+    renderer.setTexture(texture);
+    textureDirty = false;
+  }
+
+  function draw(){
+    cx=clamp(cx,0,w*mx);cy=clamp(cy,0,h*my);
+    ctx.clearRect(0,0,W,H);
+    const active = features.filter(visible).sort((a, b) =>
+      Number(a === selected) - Number(b === selected) || Number(a.kind === 'lift') - Number(b.kind === 'lift'));
+    if (show3D) {
+      if (textureDirty) refreshTexture(active);
+      renderer.draw(view());
+    } else {
+      ctx.save();
+      ctx.translate(...project([0,0]));
+      ctx.scale(scale,scale);
+      drawTexture(ctx, active, scale);
+      ctx.restore();
+    }
     for (const f of active) {
       if (f.kind !== 'peak') continue;
       const [x, y] = project(f.xy[0]);
@@ -143,7 +205,7 @@ function init([meta,features,buffer]) {
       ctx.lineWidth = 1;
       ctx.stroke();
     }
-    const used=[[0,0,250,66],[W-65,0,W,220],[0,H-70,260,H]];
+    const used=[[0,0,275,105],[W-65,0,W,250],[0,H-70,260,H]];
     ctx.textAlign='center';ctx.lineJoin='round';
     for(const f of active.reverse().sort((a,b)=>Number(b===selected)-Number(a===selected)||Number(b.kind==='peak')-Number(a.kind==='peak'))){
       const peak=f.kind==='peak';
@@ -157,22 +219,44 @@ function init([meta,features,buffer]) {
       ctx.lineWidth=3.5;ctx.strokeStyle='#fffffff0';ctx.strokeText(label,x,y-5);
       ctx.fillStyle=f.kind==='lift'?'#7f3018':'#102d37';ctx.fillText(label,x,y-5);
     }
+    if (sampledPoint && snow.active()) {
+      const [x, y] = project(sampledPoint);
+      ctx.beginPath();
+      ctx.arc(x, y, 6, 0, 2 * Math.PI);
+      ctx.fillStyle = '#182e46';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     const dist=[1000,500,250,100,50,25,10,5,1].find(m=>m*scale*(metric?1:.3048)<100);
     $('scale').style.width=dist*scale*(metric?1:.3048)+'px';
     $('scale').textContent=dist+(metric?' m':' ft');
+    $('scale').hidden = show3D;
+    $('north').querySelector('span').style.transform = show3D ? 'rotate(' + -rotation + 'rad)' : '';
     inspect(W/2,H/2);
   }
   function inspect(x,y){
-    const [a,b]=inverse(x,y),i=index(a,b);
-    $('cursor').textContent=a<0||b<0||a>=w*mx||b>=h*my?'Outside elevation coverage':
-      elev(z[i]/10)+' · '+angle[i].toFixed(1)+'° · '+(angle[i]<1?'Flat':directions[facing[i]])+
-      (W>540?'  /  '+(north-b/my*dy).toFixed(5)+', '+(west+a/mx*dx).toFixed(5):'');
+    const point = inverse(x, y);
+    if (!point || point[0] < 0 || point[1] < 0 || point[0] >= w * mx || point[1] >= h * my) {
+      $('cursor').textContent = 'Outside terrain coverage';
+      return;
+    }
+    const i = index(...point);
+    $('cursor').textContent = elev(z[i] / 10) + ' · ' + angle[i].toFixed(1) + '° ' +
+      (angle[i] < 1 ? 'flat' : directions[facing[i]]) + snow.forecastText(...toCoords(point));
+
+  }
+  function inspectSnow(point) {
+    if (!snow.active()) return;
+    sampledPoint = point;
+    snow.inspect(...toCoords(point));
   }
   function detail(){
     const box=$('detail');
     box.replaceChildren();
     if(!selected){
-      box.textContent='Select a mapped segment to see its elevation profile. Drag to pan and zoom for run names.';
+      box.textContent='Select a run or lift for its elevation profile.';
       return;
     }
     const {xy,kind,name,rating,id}=selected;
@@ -217,13 +301,22 @@ function init([meta,features,buffer]) {
   }
   function choose(f,focus=false){
     selected=f;
-    if(f&&focus) fit(f.xy);
+    if (f && focus) {
+      fit(f.xy);
+      const midpoint = f.xy[Math.floor(f.xy.length / 2)];
+      inspectSnow(midpoint);
+    }
+    textureDirty = true;
     detail();list();draw();
   }
   function zoom(factor,x=W/2,y=H/2){
-    const [a,b]=inverse(x,y);
+    const point = show3D ? null : inverse(x, y);
     scale=clamp(scale*factor,base,base*16);
-    cx=a-(x-W/2)/scale;cy=b-(y-H/2)/scale;draw();
+    if (point) {
+      cx=point[0]-(x-W/2)/scale;
+      cy=point[1]-(y-H/2)/scale;
+    }
+    draw();
   }
   const pointers=new Map();
   let start,drag;
@@ -241,7 +334,17 @@ function init([meta,features,buffer]) {
         zoom(distance([x,y])/Math.max(1,distance(old)),(x+other[0])/2,(y+other[1])/2);
       }else{
         if(Math.hypot(x-start[0],y-start[1])>4) drag=true;
-        cx-=(x-old[0])/scale;cy-=(y-old[1])/scale;draw();
+        if (show3D && !e.shiftKey) {
+          rotation -= (x - old[0]) * .009;
+          tilt = clamp(tilt + (y - old[1]) * .008, .3, 1.22);
+        } else {
+          const theta = show3D ? rotation : 0;
+          const east = (x - old[0]) / scale;
+          const south = (y - old[1]) / (show3D ? scale * Math.cos(tilt) : scale);
+          cx -= Math.cos(theta) * east - Math.sin(theta) * south;
+          cy -= Math.sin(theta) * east + Math.cos(theta) * south;
+        }
+        draw();
       }
       pointers.set(e.pointerId,[x,y]);
     }
@@ -251,7 +354,10 @@ function init([meta,features,buffer]) {
   canvas.onpointerup=e=>{
     pointers.delete(e.pointerId);
     if(drag)return;
-    const [x,y]=inverse(e.offsetX,e.offsetY);
+    const point = inverse(e.offsetX,e.offsetY);
+    if (!point || point[0] < 0 || point[1] < 0 || point[0] >= w * mx || point[1] >= h * my) return;
+    const [x,y] = point;
+    inspectSnow(point);
     let hit=null,best=12/scale;
     for(const f of features.filter(visible)){
       f.xy.forEach(([a,b],i)=>{
@@ -268,12 +374,51 @@ function init([meta,features,buffer]) {
     if(['+','=','-'].includes(e.key)) zoom(e.key==='-'?.75:1.33);
     if(!e.key.startsWith('Arrow'))return;
     e.preventDefault();
-    cx+=((e.key==='ArrowRight')-(e.key==='ArrowLeft'))*60/scale;
-    cy+=((e.key==='ArrowDown')-(e.key==='ArrowUp'))*60/scale;draw();
+    const horizontal = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft');
+    const vertical = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp');
+    if (show3D) {
+      rotation += horizontal * .12;
+      tilt = clamp(tilt + vertical * .075, .3, 1.22);
+    } else {
+      cx += horizontal * 60 / scale;
+      cy += vertical * 60 / scale;
+    }
+    draw();
   };
   $('in').onclick=()=>zoom(1.5);$('out').onclick=()=>zoom(1/1.5);
-  $('home').onclick=()=>{selected=null;$('search').value='';home();list();detail();};
-  $('units').onclick=()=>{metric=!metric;$('units').textContent=metric?'m / km':'ft / mi';legend();detail();draw();};
+  function toggle3D() {
+    if (!renderer) {
+      try {
+        renderer = createTerrain3D(scene, w * mx, h * my, lo / 10, hi / 10, (x, y) => altitude([x, y]));
+      } catch (error) {
+        $('view-note').textContent = 'This browser could not start 3D terrain.';
+        $('view-note').hidden = false;
+        console.warn(error);
+        return;
+      }
+    }
+    show3D = !show3D;
+    scene.hidden = !show3D;
+    $('viewer').classList.toggle('is-3d', show3D);
+    $('view-3d').setAttribute('aria-pressed', String(show3D));
+    $('view-note').textContent = 'Drag to rotate · Shift-drag to move';
+    $('view-note').hidden = !show3D;
+    canvas.setAttribute('aria-label', show3D
+      ? '3D terrain. Drag or use the arrow keys to turn and tilt. Press plus or minus to zoom.'
+      : 'Terrain map. Drag or use the arrow keys to move. Press plus or minus to zoom.');
+    home();
+  }
+  $('view-3d').onclick = toggle3D;
+  $('home').onclick=()=>{
+    selected = null;
+    sampledPoint = null;
+    textureDirty = true;
+    rotation = -.24;
+    tilt = .88;
+    $('search').value = '';
+    home();list();detail();
+  };
+  $('units').onclick=()=>{metric=!metric;$('units').textContent=metric?'m / km':'ft / mi';legend();detail();snow.refreshUnits();draw();};
   $('search').oninput=list;
   $('checks').onchange=()=>{paint();choose(selected&&visible(selected)?selected:null);};
   const buttons=[...$('layers').children];
@@ -281,5 +426,7 @@ function init([meta,features,buffer]) {
     layer=i;buttons.forEach(b=>b.setAttribute('aria-pressed',b===button));paint();draw();
   });
   paint();home();list();detail();
-  new ResizeObserver(home).observe(canvas);
+  new ResizeObserver(home).observe($('viewer'));
+  if (new URLSearchParams(location.search).get('view') === '3d') toggle3D();
+  snow.load();
 }
