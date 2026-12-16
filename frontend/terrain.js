@@ -8,9 +8,12 @@ if ([...mountain.options].some(o => o.value === slug)) mountain.value = slug;
 
 const root = mountain.value + '/';
 document.title = mountain.selectedOptions[0].text + ' · AlpineIQ Terrain';
-if (mountain.value !== 'palisades') {
-  $('resort-site').href = mountain.value === 'sierra'
-    ? 'https://www.sierraattahoe.com/' : 'https://www.mammothmountain.com/';
+const resortSites = {
+  sierra: 'https://www.sierraattahoe.com/',
+  mammoth: 'https://www.mammothmountain.com/',
+};
+if (resortSites[mountain.value]) {
+  $('resort-site').href = resortSites[mountain.value];
   $('resort-site').textContent = 'Resort site ↗';
 }
 const canvas = $('map'), ctx = canvas.getContext('2d');

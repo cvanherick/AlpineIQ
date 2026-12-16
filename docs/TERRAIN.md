@@ -1,6 +1,6 @@
 # Terrain atlas
 
-The atlas opens on Palisades Tahoe's Olympic Valley side. The mountain selector also opens Sierra-at-Tahoe and Mammoth Mountain. Use the layer buttons to switch between shaded relief, slope in degrees, and the direction that slopes face. Contours use a 20 m interval with darker lines every 100 m. Searching for a run, lift, or peak also provides a keyboard alternative to selecting it on the map.
+The atlas opens on Palisades Tahoe's Olympic Valley side. The mountain selector also opens Alpine Meadows, Sierra-at-Tahoe, and Mammoth Mountain. Alpine Meadows is shown as its own map within Palisades Tahoe, including the front side and Sherwood terrain. Use the layer buttons to switch between shaded relief, slope in degrees, and the direction that slopes face. Contours use a 20 m interval with darker lines every 100 m. Searching for a run, lift, or peak also provides a keyboard alternative to selecting it on the map.
 
 The values beside the scale bar are sampled at the pointer or the center of the map after a keyboard pan. A selected line shows elevations in the order of the mapped geometry, its horizontal length, and the difference between its highest and lowest sampled ground elevations. A lift profile measures the ground underneath it. Named runs can have multiple lines in the source.
 
@@ -17,10 +17,11 @@ Export a WGS84 TIFF with floating-point elevations in meters using the USGS imag
 | Mountain | USGS bounds | USGS size | OSM bounds |
 | --- | --- | --- | --- |
 | `palisades` | `-120.293,39.159,-120.216,39.211` | `1340,904` | `-120.293,39.169,-120.224,39.211` |
+| `alpine-meadows` | `-120.293,39.125,-120.217,39.175` | `1322,870` | same as USGS |
 | `sierra` | `-120.105,38.777,-120.043,38.818` | `1078,713` | same as USGS |
 | `mammoth` | `-119.074,37.608,-118.96,37.666` | `1983,1009` | `-119.065,37.612,-118.989,37.662` |
 
-Run `python3 scripts/build_terrain.py <elevation.tif> <osm-map.json> <mountain>` with NumPy and Pillow installed. The script writes each grid's bounds and spacing, the gzipped little-endian row deltas in decimeters, and the selected OSM features. The Palisades filter excludes the Alpine Meadows side and lift lines that cross into it. The browser reads the bundled assets directly. GitHub Pages and FastAPI both serve the same terrain files.
+Run `python3 scripts/build_terrain.py <elevation.tif> <osm-map.json> <mountain>` with NumPy and Pillow installed. The script writes each grid's bounds and spacing, the gzipped little-endian row deltas in decimeters, and the selected OSM features. The Olympic Valley and Alpine Meadows maps omit the Base to Base Gondola because the full line crosses the two map areas. The browser reads the bundled assets directly. GitHub Pages and FastAPI both serve the same terrain files.
 
 ## Snow layers
 
