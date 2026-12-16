@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fetchNewSnow, fetchSnowDepth, fetchSnowOutlook, FORECAST_MODEL, HOUR, totalSnow } from '../frontend/snow-data.js';
-import { buildSnowScale } from '../frontend/snow-scale.js';
+import { buildSnowScale, depthColor } from '../frontend/snow-scale.js';
 
 test('hourly RRFS data preserves sample elevations and keeps zeros and gaps distinct', async t => {
   const start = Date.UTC(2026, 11, 16, 19);
@@ -105,4 +105,12 @@ test('the snow scale uses only valid cells over the resort', () => {
   assert.equal(scale.color(.55), scale.color(2));
   assert.deepEqual(buildSnowScale(cells.slice(0, 2), cell => cell.depth, [0, 0, 1, 1]).range, [0, 0]);
   assert.equal(buildSnowScale(cells.slice(1, 2), cell => cell.depth, [0, 0, 1, 1]).range, null);
+});
+
+
+test('depth colors vary smoothly and clamp to the resort scale', () => {
+  const range = [.2, .8];
+  assert.equal(depthColor(range, .1), depthColor(range, .2));
+  assert.notEqual(depthColor(range, .31), depthColor(range, .32));
+  assert.equal(depthColor(range, 2), depthColor(range, .8));
 });

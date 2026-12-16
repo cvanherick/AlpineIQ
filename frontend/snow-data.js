@@ -10,10 +10,19 @@ function endpoint(base, path, parameters) {
   return base + '/' + path + '?' + new URLSearchParams(parameters);
 }
 
-async function request(url, type = 'json') {
-  const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(18_000) });
+async function request(url) {
+  async function send() {
+    return fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(14_000) });
+  }
+  let response;
+  try {
+    response = await send();
+  } catch (error) {
+    if (!url.startsWith(DEPTH_URL) || !['TypeError', 'TimeoutError'].includes(error.name)) throw error;
+    response = await send();
+  }
   if (!response.ok) throw new Error('HTTP ' + response.status);
-  const value = await response[type]();
+  const value = await response.json();
   if (value?.error) throw new Error(value.error.message);
   return value;
 }

@@ -33,7 +33,6 @@
 <aside>
   <h1><select id="mountain" aria-label="Mountain">
     <option value="palisades">Palisades Tahoe</option>
-    <option value="alpine-meadows">Alpine Meadows</option>
     <option value="sierra">Sierra-at-Tahoe</option>
     <option value="mammoth">Mammoth Mountain</option>
   </select></h1>
@@ -43,6 +42,12 @@
       <button type="button" id="snow-hourly" aria-pressed="true">Hourly</button>
       <button type="button" id="snow-daily" aria-pressed="false">14 days</button>
     </fieldset>
+    <div id="snow-chart" hidden>
+      <div class="snow-chart-heading"><strong id="snow-chart-title"></strong><span id="snow-chart-max"></span></div>
+      <div id="snow-bars" role="group" aria-label="Snowfall totals"></div>
+      <div class="snow-chart-axis"><span id="snow-chart-start"></span><span id="snow-chart-end"></span></div>
+      <div id="snow-chart-location"></div>
+    </div>
     <div id="snow-status" role="status"></div>
     <div id="snow-time" hidden>
       <label id="snow-period-label" for="snow-period">Accumulation</label>

@@ -38,11 +38,6 @@ for e in elements:
         kind, points = "run", [nodes[i] for i in e["nodes"]]
     else:
         continue
-    if sys.argv[3] == "palisades" and min(p["lat"] for p in points) < 39.174:
-        continue
-    if sys.argv[3] == "alpine-meadows" and name == "Base to Base Gondola":
-        # This lift extends past the Alpine Meadows map into Olympic Valley.
-        continue
     assert all(west <= p["lon"] <= west + dx * image.width and north - dy * image.height <= p["lat"] <= north for p in points)
     features.append(dict(id=e["id"], kind=kind, name=name or "Unnamed segment",
                          rating=tags.get("piste:difficulty") or tags.get("aerialway"),

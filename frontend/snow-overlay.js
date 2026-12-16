@@ -1,5 +1,5 @@
 import { fetchSnowDepth, fetchNewSnow, fetchSnowOutlook, HOUR, totalSnow, RESORT_TIME_ZONE } from './snow-data.js';
-import { buildSnowScale } from './snow-scale.js';
+import { buildSnowScale, depthColor } from './snow-scale.js';
 import { fetchSatelliteContext } from './snow-context.js';
 
 const SOURCES = {
@@ -36,6 +36,7 @@ export function createSnowOverlay({ bounds, resortBounds, rockUrl, elevationAt, 
   const buttons = Array.from(document.querySelectorAll('[data-snow]'));
   const cache = new Map();
   let active, data, end, times, point, scale, requestId = 0;
+  let depthImage;
   let daily = initialDaily;
   let satellite, rocks, rockHitContext;
   let contextRequest;
@@ -150,6 +151,24 @@ export function createSnowOverlay({ bounds, resortBounds, rockUrl, elevationAt, 
       ? 'Resort range · ' + (range[0] === range[1] ? amountWithUnits(range[0])
         : amount(range[0]) + '–' + amountWithUnits(range[1]))
       : 'No data over the mapped runs';
+    if (active === 'depth' && range) {
+      const [low, high] = range;
+      const ticks = low === high ? [low] : [low, (low + high) / 2, high];
+      const bar = document.createElement('div');
+      bar.className = 'snow-gradient';
+      const colors = Array.from({ length: 5 }, (_, index) => depthColor(range, low + (high - low) * index / 4));
+      bar.style.background = 'linear-gradient(90deg, ' + colors.join(', ') + ')';
+      const labels = document.createElement('div');
+      labels.className = 'snow-gradient-labels';
+      for (const tick of ticks) {
+        const label = document.createElement('span');
+        label.textContent = amountWithUnits(tick);
+        labels.append(label);
+      }
+      legend.append(bar, labels);
+      legend.setAttribute('aria-label', 'Snow depth color scale');
+      return;
+    }
     for (const grade of scale.grades) {
       const item = document.createElement('span');
       const swatch = document.createElement('i');
@@ -160,11 +179,82 @@ export function createSnowOverlay({ bounds, resortBounds, rockUrl, elevationAt, 
     legend.setAttribute('aria-label', 'Resort snow scale in ' + (useMetric() ? 'centimeters' : 'inches'));
   }
 
+  function buildDepthImage() {
+    const cells = data.cells;
+    const valid = cells.filter(cell => Number.isFinite(cell.depth));
+    if (!valid.length) return null;
+    const west = Math.min(...cells.map(cell => cell.bounds[0]));
+    const north = Math.max(...cells.map(cell => cell.bounds[3]));
+    const [x1, y1, x2, y2] = cells[0].bounds;
+    const dx = x2 - x1, dy = y2 - y1;
+    const column = cell => Math.round((cell.bounds[0] - west) / dx);
+    const row = cell => Math.round((north - cell.bounds[3]) / dy);
+    const image = document.createElement('canvas');
+    image.width = Math.max(...cells.map(column)) + 1;
+    image.height = Math.max(...cells.map(row)) + 1;
+    const target = image.getContext('2d');
+    const clip = new Path2D();
+    const range = scale.range ?? [Math.min(...valid.map(cell => cell.depth)), Math.max(...valid.map(cell => cell.depth))];
+    for (const cell of valid) {
+      target.fillStyle = depthColor(range, cell.depth);
+      target.fillRect(column(cell), row(cell), 1, 1);
+      const [left, top] = toMap(cell.bounds[0], cell.bounds[3]);
+      const [right, bottom] = toMap(cell.bounds[2], cell.bounds[1]);
+      clip.rect(left, top, right - left, bottom - top);
+    }
+    const [left, top] = toMap(west, north);
+    const [right, bottom] = toMap(west + image.width * dx, north - image.height * dy);
+    return { image, clip, rect: [left, top, right - left, bottom - top] };
+  }
+
   function render() {
     scale = data ? buildSnowScale(data.cells, valueFor, resortBounds) : null;
+    depthImage = active === 'depth' && data ? buildDepthImage() : null;
     updateLegend();
     updatePoint();
     redraw();
+  }
+
+  function updateChart() {
+    const chart = get('snow-chart');
+    chart.hidden = active !== 'forecast' || !data;
+    if (chart.hidden) return;
+    const center = [(resortBounds[0] + resortBounds[2]) / 2, (resortBounds[1] + resortBounds[3]) / 2];
+    const cell = cellAt(...(point ?? center));
+    const selectedIndex = Number(slider.value);
+    const start = daily ? 0 : Math.floor(selectedIndex / 24) * 24;
+    const timestamps = daily ? times : times.slice(start, start + 24);
+    const dateLabel = time => daily ? outlookFormat.format(new Date(time + 'T12:00:00Z')) : stamp(time);
+    const shortLabel = time => daily ? outlookFormat.format(new Date(time + 'T12:00:00Z')) : hourFormat.format(time) + ' PT';
+    const values = timestamps.map(time => !cell ? null : daily ? cell.snowfallByDate.get(time) ?? null
+      : totalSnow(cell, time, 1));
+    const valid = values.filter(Number.isFinite);
+    const maximum = valid.length ? Math.max(...valid) : 0;
+    const bars = get('snow-bars');
+    get('snow-chart-title').textContent = daily ? 'Daily snowfall' : 'Hourly snowfall';
+    get('snow-chart-max').textContent = valid.length ? 'Peak ' + amountWithUnits(maximum) : 'No forecast here';
+    get('snow-chart-start').textContent = timestamps.length ? shortLabel(timestamps[0]) : '';
+    get('snow-chart-end').textContent = timestamps.length > 1 ? shortLabel(timestamps.at(-1)) : '';
+    get('snow-chart-location').textContent = point ? 'Selected map area' : 'Center of the resort';
+    bars.replaceChildren(...timestamps.map((time, i) => {
+      const value = values[i];
+      const label = dateLabel(time) + ' · ' + (Number.isFinite(value) ? amountWithUnits(value) : 'No data');
+      const bar = document.createElement('button');
+      const fill = document.createElement('span');
+      bar.type = 'button';
+      bar.title = label;
+      bar.setAttribute('aria-label', label);
+      bar.setAttribute('aria-pressed', String(time === end));
+      if (Number.isFinite(value)) fill.style.height = Math.max(4, maximum ? value / maximum * 100 : 0) + '%';
+      else fill.className = 'missing';
+      bar.append(fill);
+      bar.addEventListener('click', () => {
+        slider.value = String(start + i);
+        updateTimeline();
+        bars.children[i]?.focus({ preventScroll: true });
+      });
+      return bar;
+    }));
   }
 
   function updateTimeline(reset = false) {
@@ -181,6 +271,7 @@ export function createSnowOverlay({ bounds, resortBounds, rockUrl, elevationAt, 
     get('snow-next').setAttribute('aria-label', daily ? 'Next day' : 'Next hour');
     get('snow-prev').disabled = !Number(slider.value);
     get('snow-next').disabled = Number(slider.value) >= Number(slider.max);
+    updateChart();
     render();
   }
 
@@ -203,6 +294,7 @@ export function createSnowOverlay({ bounds, resortBounds, rockUrl, elevationAt, 
     const ticket = ++requestId;
     data = null;
     get('snow-info').hidden = !active;
+    get('snow-chart').hidden = true;
     get('snow-view').hidden = active !== 'forecast';
     get('snow-context').hidden = active !== 'depth';
     controls.hidden = true;
@@ -262,7 +354,16 @@ export function createSnowOverlay({ bounds, resortBounds, rockUrl, elevationAt, 
       ctx.globalAlpha = .82;
       ctx.drawImage(satellite.image, left, top, right - left, bottom - top);
     }
-    for (const cell of data?.cells ?? []) {
+    if (depthImage) {
+      ctx.save();
+      ctx.clip(depthImage.clip);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'low';
+      ctx.globalAlpha = context && satellite ? .24 : .68;
+      ctx.drawImage(depthImage.image, ...depthImage.rect);
+      ctx.restore();
+    }
+    for (const cell of active === 'forecast' ? data?.cells ?? [] : []) {
       const value = valueFor(cell);
       if (!Number.isFinite(value)) continue;
       const [west, south, east, north] = cell.bounds;
@@ -302,11 +403,15 @@ export function createSnowOverlay({ bounds, resortBounds, rockUrl, elevationAt, 
   for (const button of buttons) button.addEventListener('click', () => toggle(button.dataset.snow));
   return {
     paint,
-    inspect(lon, lat) { point = [lon, lat]; updatePoint(); },
-    clearPoint() { point = null; if (data) selection.textContent = 'Select a spot for its value.'; },
+    inspect(lon, lat) { point = [lon, lat]; updatePoint(); updateChart(); },
+    clearPoint() {
+      point = null;
+      if (data) selection.textContent = 'Select a spot for its value.';
+      updateChart();
+    },
     active: () => active,
     daily: () => daily,
-    refreshUnits() { updateLegend(); updatePoint(); },
+    refreshUnits() { updateLegend(); updatePoint(); updateChart(); },
     load() { if (initial === 'depth' || initial === 'forecast') toggle(initial); },
     depthLabels() {
       return active === 'depth' && data
