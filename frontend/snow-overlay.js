@@ -1,236 +1,326 @@
-import { fetchSnowDepth, identifySnowDepth, fetchNewSnow, HOUR, totalSnow } from './snow-data.js';
+import { fetchSnowDepth, fetchNewSnow, fetchSnowOutlook, HOUR, totalSnow, RESORT_TIME_ZONE } from './snow-data.js';
+import { buildSnowScale } from './snow-scale.js';
+import { fetchSatelliteContext } from './snow-context.js';
 
-const OPTIONS = {
-  depth: { source: 'NOAA NOHRSC · ~1 km analysis', link: 'https://www.nohrsc.noaa.gov/nsa/' },
-  forecast: { source: 'NOAA RRFS via Open-Meteo · 3 km native grid', link: 'https://open-meteo.com/en/docs/gfs-api' },
+const SOURCES = {
+  depth: { name: 'NOAA NOHRSC · ~1 km estimate', link: 'https://www.nohrsc.noaa.gov/nsa/' },
+  hourly: { name: 'NOAA RRFS · 3 km native grid', link: 'https://open-meteo.com/en/docs/gfs-api' },
+  daily: { name: 'NOAA GFS Global · regional outlook', link: 'https://open-meteo.com/en/docs/gfs-api' },
 };
-const FORECAST_STOPS = [
-  [0, '#c5d4d8'], [.00001, '#84d5eb'], [.0127, '#3a93c9'],
-  [.0254, '#3463c3'], [.0508, '#5b46b0'], [.1016, '#852e89'],
-];
+const DAY_OPTIONS = { weekday: 'short', month: 'short', day: 'numeric' };
 const timestamp = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/Los_Angeles', weekday: 'short', month: 'short',
-  day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+  timeZone: RESORT_TIME_ZONE, ...DAY_OPTIONS, hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
 });
-const TIMEZONE = 'America/Los_Angeles';
-const dayFormat = new Intl.DateTimeFormat('en-US', {
-  timeZone: TIMEZONE, weekday: 'short', month: 'short', day: 'numeric',
-});
-const hourFormat = new Intl.DateTimeFormat('en-US', { timeZone: TIMEZONE, hour: 'numeric' });
+const dayFormat = new Intl.DateTimeFormat('en-US', { timeZone: RESORT_TIME_ZONE, ...DAY_OPTIONS });
+const outlookFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...DAY_OPTIONS });
+const hourFormat = new Intl.DateTimeFormat('en-US', { timeZone: RESORT_TIME_ZONE, hour: 'numeric' });
 const stamp = time => timestamp.format(time);
-const forecastColor = meters => FORECAST_STOPS.findLast(([threshold]) => meters >= threshold)[1];
+const amountFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 
-function snowText(meters, metric) {
-  const value = meters * (metric ? 100 : 1 / .0254);
-  if (value > 0 && value < .05) return '<0.1' + (metric ? ' cm' : ' in');
-  return new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(value) + (metric ? ' cm' : ' in');
+function displayedAmount(meters, metric) {
+  const amount = meters * (metric ? 100 : 1 / .0254);
+  return amount > 0 && amount < .05 ? '<0.1' : amountFormat.format(amount);
 }
 
-export function createSnowOverlay({ bounds, size, elevationAt, toMap, redraw, resetPoint, useMetric, initial }) {
+export function createSnowOverlay({ bounds, resortBounds, rockUrl, elevationAt, toMap, redraw,
+  resetPoint, useMetric, initial, initialDaily }) {
   const get = id => document.getElementById(id);
-  const panel = get('snow-info');
   const info = get('snow-status');
   const legend = get('snow-colors');
   const controls = get('snow-time');
   const slider = get('snow-hour');
   const period = get('snow-period');
   const selection = get('snow-point');
+  const contextToggle = get('snow-context-toggle');
+  const contextStatus = get('snow-context-status');
   const buttons = Array.from(document.querySelectorAll('[data-snow]'));
-  const cache = {};
-  let active, data, end, times = [], requestId = 0, pointRequestId = 0, point;
+  const cache = new Map();
+  let active, data, end, times, point, scale, requestId = 0;
+  let daily = initialDaily;
+  let satellite, rocks, rockHitContext;
+  let contextRequest;
+  const contextVisible = () => active === 'depth' && contextToggle.checked;
+
+  function prepareRockGeometry(features) {
+    return features.map(({ kind, paths }) => {
+      const path = new Path2D();
+      for (const ring of paths) {
+        ring.forEach(([lon, lat], index) => {
+          const [x, y] = toMap(lon, lat);
+          if (index === 0) path.moveTo(x, y);
+          else path.lineTo(x, y);
+        });
+        if (kind === 'bare_rock') path.closePath();
+      }
+      return { kind, path };
+    });
+  }
+
+  async function updateContext() {
+    if (!contextVisible()) {
+      contextStatus.replaceChildren();
+      updatePoint();
+      redraw();
+      return;
+    }
+    contextStatus.textContent = 'Loading recent imagery and mapped rock…';
+    if (!contextRequest) {
+      contextRequest = Promise.allSettled([
+        fetchSatelliteContext(bounds),
+        fetch(rockUrl).then(response => {
+          if (!response.ok) throw new Error('Rock geometry unavailable');
+          return response.json();
+        }).then(prepareRockGeometry),
+      ]).then(([photo, rock]) => {
+        satellite = photo.status === 'fulfilled' ? photo.value : null;
+        rocks = rock.status === 'fulfilled' ? rock.value : null;
+      });
+    }
+    await contextRequest;
+    if (!contextVisible()) return;
+    contextStatus.replaceChildren();
+    if (satellite) {
+      const link = document.createElement('a');
+      link.href = 'https://worldview.earthdata.nasa.gov/?l=VIIRS_NOAA20_CorrectedReflectance_TrueColor&t=' + satellite.date;
+      link.textContent = 'NASA VIIRS · ' + satellite.date + ' UTC';
+      contextStatus.append(link, document.createElement('br'));
+    } else {
+      contextStatus.append('Recent satellite imagery unavailable. ');
+    }
+    contextStatus.append(rocks?.length ? 'Rust outlines mark cliffs and bare rock. ' : 'Rock mapping unavailable here. ',
+      'NOAA depth values apply to whole cells.');
+    updatePoint();
+    redraw();
+  }
+  const source = () => active === 'depth' ? 'depth' : daily ? 'daily' : 'hourly';
+  const units = () => useMetric() ? 'cm' : 'in';
+  const amount = meters => displayedAmount(meters, useMetric());
+  const amountWithUnits = meters => amount(meters) + ' ' + units();
+
+  function valueFor(cell) {
+    if (active === 'depth') return cell.depth;
+    if (daily) return cell.snowfallByDate.get(end) ?? null;
+    return totalSnow(cell, end, Number(period.value));
+  }
+
+  function cellAt(lon, lat) {
+    return data?.cells.find(({ bounds: [west, south, east, north] }) =>
+      west <= lon && lon < east && south <= lat && lat < north);
+  }
 
   function windowLabel() {
+    if (daily) return outlookFormat.format(new Date(end + 'T12:00:00Z')) + ' · Daily total';
     const start = end - Number(period.value) * HOUR;
     const day = dayFormat.format(start);
     if (day !== dayFormat.format(end)) return stamp(start) + ' → ' + stamp(end);
     return day + ' · ' + hourFormat.format(start) + ' – ' + hourFormat.format(end) + ' PT';
   }
 
-  function forecastAt(lon, lat) {
-    const cell = data?.cells.find(({ bounds: [west, south, east, north] }) =>
-      west <= lon && lon < east && south <= lat && lat < north,
-    );
-    return cell ? { cell, amount: totalSnow(cell, end, Number(period.value)) } : null;
+  function updatePoint() {
+    if (!data || !point) return;
+    const cell = cellAt(...point);
+    const value = cell && valueFor(cell);
+    if (!Number.isFinite(value)) {
+      selection.textContent = 'No data for this spot';
+      return;
+    }
+    if (active === 'depth') {
+      let note = '';
+      if (contextVisible() && rocks?.length) {
+        rockHitContext ??= document.createElement('canvas').getContext('2d');
+        rockHitContext.lineWidth = 40;
+        const [x, y] = toMap(...point);
+        const rock = rocks.find(({ kind, path }) => kind === 'bare_rock'
+          ? rockHitContext.isPointInPath(path, x, y, 'evenodd')
+          : rockHitContext.isPointInStroke(path, x, y));
+        if (rock) note = rock.kind === 'cliff' ? ' · Near a mapped cliff' : ' · Mapped bare-rock terrain';
+      }
+      selection.textContent = amountWithUnits(value) + ' estimated depth' + note;
+      return;
+    }
+    const sampleElevation = useMetric() ? cell.elevation + ' m' : Math.round(cell.elevation * 3.28084) + ' ft';
+    selection.textContent = amountWithUnits(value) + ' new snow · ' + sampleElevation + ' sample';
   }
 
-  function sectionDetails() {
+  function updateLegend() {
     legend.replaceChildren();
     if (!data) return;
-    if (active === 'depth') {
-      for (const item of data.legend) {
-        const label = document.createElement('span');
-        const swatch = document.createElement('img');
-        swatch.src = 'data:image/png;base64,' + item.imageData;
-        swatch.alt = '';
-        const limits = item.label.split(/\s+-\s+/).map(Number);
-        const text = useMetric() && limits.every(Number.isFinite)
-          ? limits.map(inches => (inches * 2.54).toFixed(inches < 1 ? 1 : 0)).join('–') : item.label;
-        label.append(swatch, text);
-        legend.append(label);
-      }
-      legend.setAttribute('aria-label', 'NOAA snow depth bands in ' + (useMetric() ? 'centimeters' : 'inches'));
-    } else {
-      for (const [meters, color] of FORECAST_STOPS) {
-        const item = document.createElement('span');
-        const swatch = document.createElement('i');
-        swatch.style.backgroundColor = color;
-        const amount = meters === 0 ? '0' : meters === .00001 ? 'Trace+' : snowText(meters, useMetric()) + '+';
-        item.append(swatch, amount);
-        legend.append(item);
-      }
-      legend.setAttribute('aria-label', 'Forecast snowfall bands');
+    const range = scale.range;
+    get('snow-unit').textContent = range
+      ? 'Resort range · ' + (range[0] === range[1] ? amountWithUnits(range[0])
+        : amount(range[0]) + '–' + amountWithUnits(range[1]))
+      : 'No data over the mapped runs';
+    for (const grade of scale.grades) {
+      const item = document.createElement('span');
+      const swatch = document.createElement('i');
+      swatch.style.backgroundColor = grade.color;
+      item.append(swatch, amount(grade.from) + (grade.from > 0 ? '+' : ''));
+      legend.append(item);
     }
-    get('snow-unit').textContent = active === 'depth' ? (useMetric() ? 'cm' : 'in') : '';
-    if (point) updatePoint();
+    legend.setAttribute('aria-label', 'Resort snow scale in ' + (useMetric() ? 'centimeters' : 'inches'));
   }
 
-  function updateTimeline(reset = false) {
-    times = data.endTimes.filter(time => time - Number(period.value) * HOUR >=
-      Math.floor(data.retrievedAt / HOUR) * HOUR);
-    if (reset) slider.value = '0';
-    slider.max = String(Math.max(0, times.length - 1));
-    slider.disabled = !times.length;
-    end = times[Number(slider.value)];
-    get('snow-window').textContent = Number.isFinite(end) ? windowLabel() : 'No forecast window available';
-    slider.setAttribute('aria-valuetext', get('snow-window').textContent);
-    get('snow-prev').disabled = !Number(slider.value);
-    get('snow-next').disabled = Number(slider.value) >= Number(slider.max);
-    if (point) updatePoint();
+  function render() {
+    scale = data ? buildSnowScale(data.cells, valueFor, resortBounds) : null;
+    updateLegend();
+    updatePoint();
     redraw();
   }
 
-  function updatePoint() {
-    if (!point || !data) return;
-    const [lon, lat] = point.coordinates;
-    if (active === 'depth') {
-      selection.textContent = point.pending ? 'Reading NOAA estimate…' : point.depth === null
-        ? 'Snow depth unavailable at this point.' : 'Estimated snow depth · ' + snowText(point.depth, useMetric());
-      return;
-    }
-    const result = forecastAt(lon, lat);
-    if (!result || result.amount === null) {
-      selection.textContent = 'Forecast unavailable at this point for the selected hours.';
-      return;
-    }
-    const { cell, amount } = result;
-    const height = useMetric() ? cell.elevation + ' m' : Math.round(cell.elevation * 3.28084) + ' ft';
-    selection.textContent = snowText(amount, useMetric()) + ' new snow · ' + height + ' terrain sample, ' +
-      cell.lat.toFixed(4) + ', ' + cell.lon.toFixed(4);
-  }
-
-  async function inspect(lon, lat) {
-    if (!active || !data) return;
-    const ticket = ++pointRequestId;
-    point = { coordinates: [lon, lat], pending: active === 'depth', depth: null };
-    updatePoint();
-    if (active === 'depth') {
-      const result = await identifySnowDepth(lon, lat, bounds, data).catch(() => null);
-      if (ticket !== pointRequestId) return;
-      point.depth = result;
-      point.pending = false;
-      updatePoint();
-    }
+  function updateTimeline(reset = false) {
+    times = daily ? data.dates : data.endTimes.filter(time => time - Number(period.value) * HOUR >=
+      Math.floor(data.retrievedAt / HOUR) * HOUR);
+    slider.max = String(Math.max(0, times.length - 1));
+    if (reset) slider.value = '0';
+    slider.disabled = !times.length;
+    end = times[Number(slider.value)];
+    get('snow-window').textContent = end ? windowLabel() : 'No forecast window available';
+    slider.setAttribute('aria-valuetext', get('snow-window').textContent);
+    slider.setAttribute('aria-label', daily ? 'Forecast day' : 'Forecast hour');
+    get('snow-prev').setAttribute('aria-label', daily ? 'Previous day' : 'Previous hour');
+    get('snow-next').setAttribute('aria-label', daily ? 'Next day' : 'Next hour');
+    get('snow-prev').disabled = !Number(slider.value);
+    get('snow-next').disabled = Number(slider.value) >= Number(slider.max);
+    render();
   }
 
   function sourceLine(description) {
-    const source = OPTIONS[active];
-    const link = document.createElement('a');
-    link.href = source.link;
-    link.textContent = source.source;
-    info.replaceChildren(link);
+    const { name, link } = SOURCES[source()];
+    const anchor = document.createElement('a');
+    anchor.href = link;
+    anchor.textContent = name;
+    info.replaceChildren(anchor);
     if (active === 'forecast') {
       const license = document.createElement('a');
       license.href = 'https://creativecommons.org/licenses/by/4.0/';
       license.textContent = 'CC BY 4.0';
-      info.append(' · ', license);
+      info.append(' via Open-Meteo · ', license);
     }
     info.append(document.createElement('br'), description);
   }
 
-  async function toggle(layer) {
+  async function loadLayer() {
     const ticket = ++requestId;
-    pointRequestId++;
-    active = layer === 'terrain' || layer === active ? null : layer;
     data = null;
-    point = null;
-    resetPoint();
-    panel.hidden = !active;
+    get('snow-info').hidden = !active;
+    get('snow-view').hidden = active !== 'forecast';
+    get('snow-context').hidden = active !== 'depth';
     controls.hidden = true;
-    legend.replaceChildren();
     selection.textContent = '';
     get('snow-unit').textContent = '';
-    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.snow === (active || 'terrain')));
-    redraw();
+    get('snow-hourly').setAttribute('aria-pressed', String(!daily));
+    get('snow-daily').setAttribute('aria-pressed', String(daily));
+    period.hidden = get('snow-period-label').hidden = daily;
+    render();
     if (!active) return;
-    const type = active;
+    if (contextVisible()) updateContext();
+    const type = source();
     sourceLine('Loading the latest data…');
     try {
-      let candidate = cache[type];
+      let candidate = cache.get(type);
       if (!candidate || Date.now() - candidate.retrievedAt > 15 * 60_000) {
-        candidate = await (type === 'depth' ? fetchSnowDepth(bounds, size) : fetchNewSnow(bounds, elevationAt));
-        cache[type] = candidate;
+        const fetchLayer = { depth: fetchSnowDepth, hourly: fetchNewSnow, daily: fetchSnowOutlook }[type];
+        candidate = await fetchLayer(bounds, elevationAt);
+        cache.set(type, candidate);
       }
       if (ticket !== requestId) return;
       data = candidate;
+      selection.textContent = 'Select a spot for its value.';
       if (active === 'depth') {
         const age = Date.now() - data.validAt;
-        sourceLine('Estimated depth valid ' + stamp(data.validAt) + (age > 48 * HOUR ? ' · Older analysis' : ''));
+        const status = age > 48 * HOUR ? ' · Older analysis' : data.partial ? ' · Partial coverage' : '';
+        sourceLine('Valid ' + stamp(data.validAt) + status);
+        render();
       } else {
-        sourceLine('Retrieved ' + stamp(data.retrievedAt) + ' · Elevation-adjusted sample tiles');
+        sourceLine('Retrieved ' + stamp(data.retrievedAt) + (daily ? ' · Coarser daily guidance' : ' · Elevation-adjusted samples'));
         controls.hidden = false;
         updateTimeline(true);
       }
-      selection.textContent = 'Select a spot or a trail to inspect snow.';
-      sectionDetails();
-      redraw();
     } catch (error) {
       if (ticket !== requestId) return;
-      sourceLine('Layer unavailable. Toggle it off and on to retry.');
+      sourceLine('Data unavailable. Reopen this layer to retry.');
       console.warn(error);
     }
   }
 
+  function toggle(layer) {
+    active = layer === 'terrain' || layer === active ? null : layer;
+    point = null;
+    resetPoint();
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.snow === (active || 'terrain')));
+    loadLayer();
+  }
+
   function paint(ctx) {
-    if (!data) return;
+    if (!data && !contextVisible()) return;
     ctx.save();
-    if (active === 'depth') {
-      const [west, south, east, north] = data.bounds;
+    const context = contextVisible();
+    if (context && satellite) {
+      const [west, south, east, north] = bounds;
       const [left, top] = toMap(west, north);
       const [right, bottom] = toMap(east, south);
-      ctx.imageSmoothingEnabled = false;
-      ctx.globalAlpha = .7;
-      ctx.drawImage(data.image, left, top, right - left, bottom - top);
-    } else {
-      for (const cell of data.cells) {
-        const amount = totalSnow(cell, end, Number(period.value));
-        if (amount === null) continue;
-        const [west, south, east, north] = cell.bounds;
-        const [left, top] = toMap(west, north);
-        const [right, bottom] = toMap(east, south);
-        ctx.fillStyle = forecastColor(amount);
-        ctx.globalAlpha = amount === 0 ? .24 : .65;
-        ctx.fillRect(left, top, right - left, bottom - top);
-        ctx.globalAlpha = .45;
-        ctx.lineWidth = 6;
-        ctx.strokeStyle = '#34526d';
-        ctx.strokeRect(left, top, right - left, bottom - top);
+      ctx.globalAlpha = .82;
+      ctx.drawImage(satellite.image, left, top, right - left, bottom - top);
+    }
+    for (const cell of data?.cells ?? []) {
+      const value = valueFor(cell);
+      if (!Number.isFinite(value)) continue;
+      const [west, south, east, north] = cell.bounds;
+      const [left, top] = toMap(west, north);
+      const [right, bottom] = toMap(east, south);
+      ctx.fillStyle = scale.color(value);
+      ctx.globalAlpha = context && satellite ? .22 : value === 0 ? .28 : .67;
+      ctx.fillRect(left, top, right - left, bottom - top);
+      ctx.globalAlpha = .64;
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#365269';
+      ctx.strokeRect(left, top, right - left, bottom - top);
+    }
+    if (context && rocks) {
+      for (const { kind, path } of rocks) {
+        ctx.strokeStyle = '#742c17';
+        ctx.lineWidth = kind === 'cliff' ? 16 : 9;
+        ctx.globalAlpha = .95;
+        ctx.stroke(path);
+        if (kind === 'bare_rock') {
+          ctx.fillStyle = '#bf6536';
+          ctx.globalAlpha = .25;
+          ctx.fill(path, 'evenodd');
+        }
       }
     }
     ctx.restore();
   }
 
+  contextToggle.addEventListener('change', updateContext);
   slider.addEventListener('input', () => updateTimeline());
   period.addEventListener('change', () => updateTimeline());
   get('snow-prev').addEventListener('click', () => { slider.stepDown(); updateTimeline(); });
   get('snow-next').addEventListener('click', () => { slider.stepUp(); updateTimeline(); });
+  get('snow-hourly').addEventListener('click', () => { if (daily) { daily = false; loadLayer(); } });
+  get('snow-daily').addEventListener('click', () => { if (!daily) { daily = true; loadLayer(); } });
   for (const button of buttons) button.addEventListener('click', () => toggle(button.dataset.snow));
   return {
-    paint, inspect, active: () => active, refreshUnits: sectionDetails,
-    load() { if (Object.hasOwn(OPTIONS, initial)) toggle(initial); },
-    forecastText(lon, lat) {
-      if (active !== 'forecast' || !data) return '';
-      const result = forecastAt(lon, lat);
-      return !result || result.amount === null ? ' · No forecast' : ' · ' + snowText(result.amount, useMetric()) + ' new';
+    paint,
+    inspect(lon, lat) { point = [lon, lat]; updatePoint(); },
+    clearPoint() { point = null; if (data) selection.textContent = 'Select a spot for its value.'; },
+    active: () => active,
+    daily: () => daily,
+    refreshUnits() { updateLegend(); updatePoint(); },
+    load() { if (initial === 'depth' || initial === 'forecast') toggle(initial); },
+    depthLabels() {
+      return active === 'depth' && data
+        ? data.cells.filter(cell => Number.isFinite(cell.depth)).map(cell => ({
+          position: toMap(cell.lon, cell.lat), text: amountWithUnits(cell.depth),
+        }))
+        : [];
+    },
+    snowText(lon, lat) {
+      if (!active || !data) return '';
+      const cell = cellAt(lon, lat);
+      const value = cell && valueFor(cell);
+      if (!Number.isFinite(value)) return ' · No snow data';
+      return ' · ' + amountWithUnits(value) + (active === 'depth' ? ' depth' : ' new');
     },
   };
 }

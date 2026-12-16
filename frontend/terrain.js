@@ -50,13 +50,20 @@ function init([meta,features,buffer]) {
   const toMap = (lon, lat) => [(lon - west) * mx / dx, (north - lat) * my / dy];
   const toCoords = ([x, y]) => [west + x / mx * dx, north - y / my * dy];
   const bounds = [west, north - h * dy, west + w * dx, north];
+  const runPoints = features.filter(feature => feature.kind === 'run').flatMap(feature => feature.points);
+  const longitudes = runPoints.map(([lon]) => lon);
+  const latitudes = runPoints.map(([, lat]) => lat);
+  const resortBounds = runPoints.length ? [
+    Math.min(...longitudes), Math.min(...latitudes), Math.max(...longitudes), Math.max(...latitudes),
+  ] : bounds;
   let textureDirty = true;
   let sampledPoint;
   const snow = createSnowOverlay({
-    bounds, size: [w, h], toMap,
+    bounds, resortBounds, rockUrl: root + 'rock.json', toMap,
     elevationAt: (lon, lat) => altitude(toMap(lon, lat)),
     useMetric: () => metric,
     initial: new URLSearchParams(location.search).get('snow'),
+    initialDaily: new URLSearchParams(location.search).get('range') === '14d',
     redraw: () => { textureDirty = true; draw(); },
     resetPoint: () => { sampledPoint = null; },
   });
@@ -64,6 +71,7 @@ function init([meta,features,buffer]) {
     const params = new URLSearchParams({ mountain: mountain.value });
     if (snow.active()) params.set('snow', snow.active());
     if (show3D) params.set('view', '3d');
+    if (snow.daily()) params.set('range', '14d');
     location.assign('?' + params);
   };
   const angle=new Float32Array(z.length), facing=new Uint8Array(z.length);
@@ -219,6 +227,22 @@ function init([meta,features,buffer]) {
       ctx.lineWidth=3.5;ctx.strokeStyle='#fffffff0';ctx.strokeText(label,x,y-5);
       ctx.fillStyle=f.kind==='lift'?'#7f3018':'#102d37';ctx.fillText(label,x,y-5);
     }
+    if (snow.active() === 'depth' && .00833 / dx * mx * scale > 43) {
+      ctx.font = 'bold 12px system-ui';
+      for (const label of snow.depthLabels()) {
+        const [x, y] = project(label.position);
+        const r = ctx.measureText(label.text).width / 2 + 6;
+        if (x < r || x > W - r || y < 16 || y > H - 10 ||
+            used.some(([l, t, a, b]) => x + r > l && x - r < a && y + 9 > t && y - 9 < b)) continue;
+        used.push([x - r, y - 9, x + r, y + 9]);
+        ctx.fillStyle = '#f9fcfbeb';
+        ctx.beginPath();
+        ctx.roundRect(x - r, y - 10, 2 * r, 18, 5);
+        ctx.fill();
+        ctx.fillStyle = '#143651';
+        ctx.fillText(label.text, x, y + 3);
+      }
+    }
     if (sampledPoint && snow.active()) {
       const [x, y] = project(sampledPoint);
       ctx.beginPath();
@@ -244,7 +268,7 @@ function init([meta,features,buffer]) {
     }
     const i = index(...point);
     $('cursor').textContent = elev(z[i] / 10) + ' · ' + angle[i].toFixed(1) + '° ' +
-      (angle[i] < 1 ? 'flat' : directions[facing[i]]) + snow.forecastText(...toCoords(point));
+      (angle[i] < 1 ? 'flat' : directions[facing[i]]) + snow.snowText(...toCoords(point));
 
   }
   function inspectSnow(point) {
@@ -412,6 +436,7 @@ function init([meta,features,buffer]) {
   $('home').onclick=()=>{
     selected = null;
     sampledPoint = null;
+    snow.clearPoint();
     textureDirty = true;
     rotation = -.24;
     tilt = .88;

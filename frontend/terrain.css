@@ -145,3 +145,30 @@ footer { font-size: 11px; color: var(--muted); line-height: 1.5; margin-top: 12p
     margin-inline: 12px;
   }
 }
+#snow-view {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 9px;
+  padding: 0;
+  border: 0;
+}
+#snow-view legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#snow-view button {
+  flex: 1;
+  background: #f8fbfd;
+  border-radius: 6px;
+  padding: 5px 9px;
+}
+#snow-view button[aria-pressed=true] {
+  background: var(--blue);
+  color: white;
+}
+#snow-unit { margin-top: 4px; font-variant-numeric: tabular-nums; }
+#snow-context { margin-top: 8px; padding-top: 7px; border-top: 1px solid #cbd6e1; }
+#snow-context-status:not(:empty) { margin-top: 5px; color: var(--muted); }

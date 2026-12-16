@@ -37,9 +37,14 @@
     <option value="mammoth">Mammoth Mountain</option>
   </select></h1>
   <section id="snow-info" aria-label="Snow layer details" hidden>
+    <fieldset id="snow-view" hidden>
+      <legend>Forecast view</legend>
+      <button type="button" id="snow-hourly" aria-pressed="true">Hourly</button>
+      <button type="button" id="snow-daily" aria-pressed="false">14 days</button>
+    </fieldset>
     <div id="snow-status" role="status"></div>
     <div id="snow-time" hidden>
-      <label for="snow-period">Accumulation</label>
+      <label id="snow-period-label" for="snow-period">Accumulation</label>
       <select id="snow-period">
         <option value="1">1 hour</option><option value="3">3 hours</option>
         <option value="6">6 hours</option><option value="12">12 hours</option>
@@ -54,6 +59,10 @@
     <div id="snow-colors"></div>
     <div id="snow-unit"></div>
     <div id="snow-point" aria-live="polite"></div>
+    <div id="snow-context" hidden>
+      <label><input id="snow-context-toggle" type="checkbox">Satellite and rock context</label>
+      <div id="snow-context-status" role="status"></div>
+    </div>
   </section>
   <details id="map-options">
     <summary>Map options</summary>
