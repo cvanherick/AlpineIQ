@@ -11,6 +11,7 @@ const resortMeta = {
     subtitle: 'Olympic Valley & Alpine Meadows · 6,200–9,050 ft',
     site: 'https://www.palisadestahoe.com/mountain-report',
     forecast: 'palisades-tahoe',
+    terrainDetail: true,
   },
   sierra: {
     subtitle: 'Tahoe South · 6,640–8,852 ft',
@@ -147,6 +148,8 @@ function init([meta, features, buffer, resorts]) {
     elevationAt: (lon, lat) => altitude(toMap(lon, lat)),
     slopeAt: (lon, lat) => angle[index(...toMap(lon, lat))],
     aspectAt: (lon, lat) => directions[facing[index(...toMap(lon, lat))]],
+    terrainDetail: mountainMeta.terrainDetail,
+    aspectVisible: () => layer === 2,
     useMetric: () => metric,
     initial: params.get('snow'),
     initialModel: params.get('model'),
@@ -209,9 +212,13 @@ function init([meta, features, buffer, resorts]) {
       [...directions, 'Flat <1°'],
     ][layer];
     const swatches = [[], slope, [...aspect, '#bfc7c1']][layer];
-    $('terrain-legend').innerHTML = labels.map((s, i) =>
+    const legend = labels.map((s, i) =>
       `<span><i style="background:${swatches[i]}"></i>${s}</span>`,
-    ).join('') + ($('lines').checked ? `<span>Contours ${elev(20)}</span>` : '');
+    ).join('');
+    $('terrain-legend').innerHTML = legend + ($('lines').checked ? `<span>Contours ${elev(20)}</span>` : '');
+    const aspectKey = $('terrain-aspect-key');
+    aspectKey.hidden = layer !== 2;
+    aspectKey.innerHTML = layer === 2 ? legend : '';
   }
 
   for (const f of features) {
@@ -252,13 +259,13 @@ function init([meta, features, buffer, resorts]) {
     ? renderer.pick(x, y, view())
     : [cx + (x - W / 2) / scale, cy + (y - H / 2) / scale];
 
-  function fit(points) {
+  function fit(points, coverage = .72) {
     const xs = points.map(p => p[0]);
     const ys = points.map(p => p[1]);
     const a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys);
     cx = (a + b) / 2;
     cy = (c + d) / 2;
-    scale = Math.min(W * .9 / Math.max(1, b - a), H * .72 / Math.max(1, d - c), base * 12);
+    scale = Math.min(W * .9 / Math.max(1, b - a), H * coverage / Math.max(1, d - c), base * 12);
   }
 
   function resize(reset = false) {
@@ -279,8 +286,12 @@ function init([meta, features, buffer, resorts]) {
     }
     base = Math.min(W / (w * mx), H / (h * my));
     if (reset || !previousBase) {
-      const framePoints = features.filter(f => f.kind !== 'peak').flatMap(f => f.xy);
-      fit(framePoints.length ? framePoints : [[0, 0], [w * mx, h * my]]);
+      const terrainFrame = [[0, 0], [w * mx, h * my]];
+      if (mountainMeta.terrainDetail) fit(terrainFrame, .94);
+      else {
+        const framePoints = features.filter(f => f.kind !== 'peak').flatMap(f => f.xy);
+        fit(framePoints.length ? framePoints : terrainFrame);
+      }
     } else {
       scale = clamp(scale * base / previousBase, base, base * 16);
     }
@@ -612,9 +623,11 @@ function init([meta, features, buffer, resorts]) {
   };
   $('checks').onchange = () => { paint(); draw(); };
   const layerButtons = [...$('layers').children];
+  $('terrain-aspect').onclick = () => layerButtons[layer === 2 ? 0 : 2].click();
   layerButtons.forEach((button, i) => button.onclick = () => {
     layer = i;
     layerButtons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    $('terrain-aspect').setAttribute('aria-pressed', String(layer === 2));
     paint();
     draw();
   });

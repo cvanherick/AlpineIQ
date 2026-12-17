@@ -324,6 +324,27 @@ aside {
 .forecast-range button { flex: 1; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; font-size: 11px; white-space: nowrap; }
 .forecast-range button[aria-pressed=true] { background: var(--pine-soft); border-color: #9ab8aa; color: var(--pine); }
 .forecast-range span { color: var(--muted); font-weight: 500; }
+.terrain-detail-controls { display: flex; gap: 5px; margin: 6px 0 3px; }
+.terrain-detail-controls button { padding: 3px 7px; border: 1px solid var(--line); border-radius: 5px; font-size: 11px; }
+.terrain-detail-controls button[aria-pressed=true] { background: var(--pine-soft); border-color: #9ab8aa; color: var(--pine); }
+#snow-level-status:empty { display: none; }
+#terrain-aspect-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 7px;
+  margin: 2px 0 3px;
+  color: var(--muted);
+  font-size: 10px;
+}
+#terrain-aspect-key i { display: inline-block; width: 7px; height: 7px; margin-right: 3px; border-radius: 2px; }
+#snow-level-status.has-line::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 2px;
+  margin: 0 5px 3px 0;
+  background: #ffbe61;
+}
 #snow-grid-note { font-size: 9px; }
 .chart-caption { min-height: 16px; display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
 .chart-caption p { margin: 0; }

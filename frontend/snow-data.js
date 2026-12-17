@@ -329,6 +329,8 @@ function parseHourlyVariables(row, cell, retrievedAt, endTimes) {
   const windUnit = row.hourly_units?.wind_speed_10m;
   const gustUnit = row.hourly_units?.wind_gusts_10m;
   const freezeUnit = row.hourly_units?.freezing_level_height;
+  const snowLevelUnit = row.hourly_units?.snowfall_height;
+  if (snowLevelUnit === 'm') cell.snowLevelByEnd = new Map();
 
   const convertWind = (value, unit) => {
     if (!Number.isFinite(value) || value < 0) return null;
@@ -371,6 +373,9 @@ function parseHourlyVariables(row, cell, retrievedAt, endTimes) {
     if ((freezeUnit === 'm') && Number.isFinite(freeze)) {
       cell.freezeByEnd.set(timeMs, freeze);
     }
+
+    const snowLevel = row.hourly.snowfall_height?.[i];
+    if (cell.snowLevelByEnd && Number.isFinite(snowLevel)) cell.snowLevelByEnd.set(timeMs, snowLevel);
 
     const cloud = row.hourly.cloud_cover?.[i];
     if (row.hourly_units.cloud_cover === '%' && Number.isFinite(cloud) && cloud >= 0 && cloud <= 100) {
@@ -483,11 +488,15 @@ export async function fetchSnowOutlook(bounds, elevationAt, modelId = OUTLOOK_MO
   return fetchMapForecast(modelId, bounds, elevationAt, timeZone, points);
 }
 
-export async function fetchMapForecast(modelId, bounds, elevationAt, timeZone = RESORT_TIME_ZONE, points = []) {
+export async function fetchMapForecast(
+  modelId, bounds, elevationAt, timeZone = RESORT_TIME_ZONE, points = [], { snowLevel = false } = {},
+) {
   const detail = modelId === TERRAIN_MODEL || modelId === FORECAST_MODEL;
   const cells = forecastGrid(bounds, elevationAt, detail ? 1250 : 2000, 120);
   const locations = locationSamples(points);
-  const forecast = await readModelSamples(modelId, [...cells, ...locations], timeZone);
+  const fields = snowLevel && modelId === TERRAIN_MODEL
+    ? { hourly: HOURLY_FIELDS + ',snowfall_height', daily: DAILY_FIELDS } : undefined;
+  const forecast = await readModelSamples(modelId, [...cells, ...locations], timeZone, fields);
   return { ...forecast, grid: cells.grid, cells, locations };
 }
 

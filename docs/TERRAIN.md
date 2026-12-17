@@ -4,6 +4,8 @@ The 2D and 3D Snow Map covers Palisades Tahoe, including Olympic Valley and Alpi
 
 The cursor readout and spot inspector sample the USGS elevation grid and matching forecast tile at the pointer or tapped coordinate. Switch between `Relief`, `Slope` (degrees), and `Aspect` shading underneath any weather overlay. Contours use a 20 m interval with darker lines every 100 m.
 
+The Palisades map includes the ridges and valleys around Olympic Valley and Alpine Meadows. The wider view adds roughly 1.4 km at each edge of the original terrain export. Home resets to the expanded view. The **Slope aspect** button adds compass coloring beneath snowfall, and the spot inspector reports slope angle and facing direction.
+
 ## Data and licensing
 
 Elevation was exported from the USGS elevation image service on 2026-12-16. The individual mountain grids have cells about 5 m east–west by 6 m north–south. The wider Utah grid uses cells about 11 m east–west by 15 m north–south. Source resolution varies, and slope, aspect, and contours are approximate. [USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program) · [Export service](https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer)
@@ -16,7 +18,7 @@ Export a WGS84 TIFF with floating-point elevations in meters using the USGS imag
 
 | Mountain | USGS bounds | USGS size | OSM bounds |
 | --- | --- | --- | --- |
-| `palisades` | `-120.293,39.125,-120.216,39.211` | `1340,1496` | `-120.293,39.169,-120.224,39.211` and `-120.293,39.125,-120.217,39.175` |
+| `palisades` | `-120.309,39.1120105485,-120.200,39.224` | `1896,1948` | `-120.293,39.169,-120.224,39.211` and `-120.293,39.125,-120.217,39.175` |
 | `sierra` | `-120.105,38.777,-120.043,38.818` | `1078,713` | same as USGS |
 | `mammoth` | `-119.074,37.608,-118.96,37.666` | `1983,1009` | `-119.065,37.612,-118.989,37.662` |
 | `bachelor` | `-121.755,43.953,-121.626,44.035` | `1840,1635` | `-121.735,43.960,-121.633,44.023` |
@@ -24,11 +26,15 @@ Export a WGS84 TIFF with floating-point elevations in meters using the USGS imag
 
 Run `python3 scripts/build_terrain.py <elevation.tif> <osm-map.json> <mountain>` with NumPy and Pillow installed. The script writes each grid's bounds and spacing, the gzipped little-endian row deltas in decimeters, and the selected OSM features. Use `scripts/merge_osm_extracts.py` to merge the Palisades Tahoe extracts. For Utah, divide each OSM bounding box into three latitude rows and four longitude columns to fit the public map API's size limit, then merge the extracts. Generate the rock and cliff overlays with `python3 scripts/build_rock_context.py <osm-map.json> frontend/<mountain>/rock.json`. GitHub Pages and FastAPI serve the bundled files.
 
+For Palisades, the USGS export can be split into four WGS84 quadrants of 948 × 974 pixels with `adjustAspectRatio=false`. Join the arrays north-to-south and west-to-east, preserving the northwest tie point and the spacing of 0.109° / 1896. The ski and rock features retain the existing OpenStreetMap extract.
+
 ## Snow and weather overlays
 
 **Resort detail** opens on five complete local days from NOAA's National Blend of Models. NBM provides native snowfall on a 2.5 km grid. The map requests the nearest provider grid point at each sample, with a target spacing of 1.25 km for NBM and RRFS and 2 km for global models. The map batch is capped at 120 samples, so large areas may use wider spacing. The finer display sampling locates transitions between provider grid points. It does not add trail-scale measurements. The map blends colors and reports the count of source grid points with data in the active area. **Show map sample cells** displays the snowfall colors without smoothing. Focusing a Utah resort scales the legend to the vicinity of its named forecast sites. [Open-Meteo GFS, NBM, and RRFS documentation](https://open-meteo.com/en/docs/gfs-api) · [NOAA National Blend of Models](https://vlab.noaa.gov/web/mdl/nbm)
 
 The chart queries the registry's base, mid-mountain, and upper-mountain locations in the map batch. Tapping the snowfall map separately requests the same named model at the selected coordinates and USGS elevation. The inspector reports the point request's retrieval time, provider grid point, slope angle, and compass direction. The point amount uses the same validity window as the map. Compass direction is USGS terrain context. It does not modify the provider snowfall. Sites sharing a model grid point can receive the same forecast. [USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program)
+
+**Palisades snow level** draws the NBM `snowfall_height` on the expanded terrain during the first wet forecast hour in the displayed day or total window. Selecting an hour uses that hour's field. The interface displays the valid time and stipples the terrain below the reported level. Dry cells and cells with missing values are left blank. The overlay raster compares USGS elevation to the original nearest-cell height without blending numeric snow levels across forecast cells. Snowfall totals and the snowfall color scale continue to use the provider's accumulation output. [Open-Meteo NBM fields](https://open-meteo.com/en/docs/gfs-api#weather_variable_documentation)
 
 **14-day outlook** switches to the global GFS forecast or uses ECMWF if already selected. Forecast settings provide the shorter NBM and RRFS ranges. AlpineIQ converts snowfall to meters and adds complete hourly intervals or complete local calendar days. The atlas uses Mountain Time in Utah and Pacific Time elsewhere.
 

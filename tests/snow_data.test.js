@@ -19,6 +19,7 @@ import {
 } from '../frontend/snow-data.js';
 import { overlayStops, buildSnowScale, depthColor, freezingLevelRgba, overlayRgba } from '../frontend/snow-scale.js';
 import { timelineFrames } from '../frontend/snow-timeline.js';
+import { chooseSnowLevelFrame, projectSnowLevel, snowLevelAt } from '../frontend/snow-level.js';
 
 test('hourly RRFS data preserves sample elevations and keeps zeros and gaps distinct', async t => {
   const start = Date.UTC(2026, 11, 16, 19);
@@ -147,6 +148,39 @@ test('GFS projected depth keeps physical depth and missing days distinct through
   assert.equal(depth.cells[0].depthByTime.get(depth.validTimes[0]), 0);
   assert.equal(depth.cells[0].depthByTime.has(depth.validTimes[1]), false);
   assert.equal(depth.cells[0].depthByTime.get(depth.validTimes.at(-1)), .35);
+});
+
+test('the Palisades request retains native NBM snow level separately from snowfall amounts', async t => {
+  const start = Date.UTC(2026, 11, 16, 19);
+  const valid = start + HOUR;
+  t.mock.method(Date, 'now', () => start);
+  t.mock.method(globalThis, 'fetch', async url => {
+    const fields = new URL(url).searchParams.get('hourly').split(',');
+    assert.ok(fields.includes('snowfall_height'));
+    return Response.json({
+      latitude: 39.005, longitude: -120.005, elevation: 2400, timezone: 'America/Los_Angeles',
+      hourly_units: { time: 'unixtime', snowfall: 'cm', snowfall_height: 'm', precipitation: 'mm' },
+      hourly: { time: [valid / 1000], snowfall: [2], snowfall_height: [2200], precipitation: [3] },
+    });
+  });
+  const data = await fetchMapForecast(TERRAIN_MODEL, [-120.01, 39, -120, 39.01], () => 2400,
+    'America/Los_Angeles', [], { snowLevel: true });
+  assert.equal(snowLevelAt(data.cells[0], valid), 2200);
+  assert.equal(totalSnow(data.cells[0], valid, 1), .02);
+});
+
+test('projecting snow level distinguishes elevations and leaves dry areas blank', () => {
+  const wet = Date.UTC(2026, 11, 16, 19);
+  const dry = wet - HOUR;
+  const cells = [
+    { bounds: [-1, 0, 0, 1], snowLevelByEnd: new Map([[dry, 1800], [wet, 2000]]), precipByEnd: new Map([[dry, 0], [wet, 2]]) },
+    { bounds: [0, 0, 1, 1], snowLevelByEnd: new Map([[wet, 1800]]), precipByEnd: new Map([[wet, 0]]) },
+  ];
+  const data = { endTimes: [dry, wet], cells, grid: { columns: 2, rows: 1, west: -1, south: 0, east: 1, north: 1 } };
+  assert.equal(chooseSnowLevelFrame(data, [-1, 0, 1, 1], () => true), wet);
+  assert.equal(chooseSnowLevelFrame(data, [-1, 0, 1, 1], time => time === dry), undefined);
+  assert.deepEqual([...projectSnowLevel(data, wet, 4, 2, (_lon, lat) => lat > .5 ? 2300 : 1900)],
+    [2, 2, 0, 0, 1, 1, 0, 0]);
 });
 
 test('numeric depth cells match returned coordinates even when results are reordered or absent', async t => {

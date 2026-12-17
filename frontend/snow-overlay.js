@@ -28,6 +28,7 @@ import {
   rgbaString,
 } from './snow-scale.js';
 import { fetchRadarContext, fetchSatelliteContext } from './snow-context.js';
+import { chooseSnowLevelFrame, projectSnowLevel, snowLevelAt } from './snow-level.js';
 import { firstForecastHour, timelineFrames } from './snow-timeline.js';
 
 const DAY_OPTIONS = { weekday: 'short', month: 'short', day: 'numeric' };
@@ -103,6 +104,8 @@ export function createSnowOverlay({
   elevationAt,
   slopeAt,
   aspectAt,
+  terrainDetail = false,
+  aspectVisible = () => false,
   toMap,
   redraw,
   resetPoint,
@@ -120,6 +123,7 @@ export function createSnowOverlay({
     timeZone, ...DAY_OPTIONS, hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
   });
   const dayFmt = new Intl.DateTimeFormat('en-US', { timeZone, ...DAY_OPTIONS });
+  const localDate = new Intl.DateTimeFormat('sv-SE', { timeZone });
   const hourFmt = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric' });
   const localHourFmt = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', timeZoneName: 'short' });
   const shortDayHourFmt = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', hour: 'numeric' });
@@ -141,6 +145,9 @@ export function createSnowOverlay({
   let pointRequestId = 0;
   let scale = null;
   let rasterOverlay = null;
+  let snowLevelEnabled = true;
+  let snowLevelTime = null;
+  let snowLevelRaster = null;
   let requestId = 0;
   let compareRequestId = 0;
   let times = [];
@@ -389,6 +396,67 @@ export function createSnowOverlay({
     const [left, top] = toMap(west, north);
     const [right, bottom] = toMap(east, south);
     return { kind, image, clip, rect: [left, top, right - left, bottom - top] };
+  }
+
+  function snowLevelWindow(time) {
+    if (isDailyHorizon()) {
+      const date = localDate.format(time - 1);
+      if (timeMode === 'step') return date === end;
+      const days = timeMode === 'cumulative' ? Number($('snow-hour').value) + 1 : currentHorizonSpec().value;
+      return data.dates.slice(0, days).includes(date);
+    }
+    if (timeMode !== 'window') return time === end;
+    return time < firstForecastHour(data) + currentHorizonSpec().value * HOUR;
+  }
+
+  function updateSnowLevel() {
+    const controls = $('palisades-terrain-detail');
+    const status = $('snow-level-status');
+    controls.hidden = !terrainDetail || active !== 'total';
+    snowLevelTime = null;
+    status.classList.remove('has-line');
+    status.textContent = '';
+    if (controls.hidden || !snowLevelEnabled) return;
+    if (activeModel !== TERRAIN_MODEL) {
+      status.textContent = 'Snow level is available in Resort Detail (NOAA NBM).';
+      return;
+    }
+    if (!data?.grid) return;
+    const time = chooseSnowLevelFrame(data, resortBounds, snowLevelWindow);
+    if (!time) {
+      status.textContent = 'No reported snow level with precipitation in this window.';
+      return;
+    }
+    snowLevelTime = time;
+    status.classList.add('has-line');
+    status.textContent = `NBM snow level · ${timestampFmt.format(time)} · Shaded below`;
+    if (snowLevelRaster?.forecast === data && snowLevelRaster.time === time) return;
+
+    const [west, south, east, north] = bounds;
+    const [left, top] = toMap(west, north);
+    const [right, bottom] = toMap(east, south);
+    const width = 512;
+    const height = Math.round(width * (bottom - top) / (right - left));
+    const zones = projectSnowLevel(data, time, width, height, elevationAt);
+    const image = document.createElement('canvas');
+    image.width = width;
+    image.height = height;
+    const ctx = image.getContext('2d');
+    const pixels = ctx.createImageData(width, height);
+    const outline = [255, 190, 97, 255];
+    const shading = [191, 119, 44, 115];
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = y * width + x;
+        if (zones[i] !== 1) continue;
+        const edge = (x > 0 && zones[i - 1] === 2) || (x + 1 < width && zones[i + 1] === 2) ||
+          (y > 0 && zones[i - width] === 2) || (y + 1 < height && zones[i + width] === 2);
+        if (edge) pixels.data.set(outline, i * 4);
+        else if ((x + y) % 7 < 2) pixels.data.set(shading, i * 4);
+      }
+    }
+    ctx.putImageData(pixels, 0, 0);
+    snowLevelRaster = { forecast: data, time, image, rect: [left, top, right - left, bottom - top] };
   }
 
   function buildFreezeRaster() {
@@ -780,6 +848,10 @@ export function createSnowOverlay({
     if (sample && Number.isFinite(sample.gridLatitude)) {
       notes.push(`Source grid ${sample.gridLatitude.toFixed(3)}°, ${sample.gridLongitude.toFixed(3)}°`);
     }
+    const level = snowLevelTime && snowLevelAt(cellAt(...pos), snowLevelTime);
+    if (Number.isFinite(level)) {
+      notes.push(`NBM snow level ${formatElev(level, useMetric())} · Terrain ${terrainElevM >= level ? 'above' : 'below'}`);
+    }
     $('spot-note').textContent = notes.join(' · ');
   }
 
@@ -942,6 +1014,7 @@ export function createSnowOverlay({
       ? buildSnowScale(data.cells, valueFor, focusedBounds ?? resortBounds)
       : null;
     rebuildOverlayRaster();
+    updateSnowLevel();
     updateUI();
     redraw();
   }
@@ -1012,7 +1085,8 @@ export function createSnowOverlay({
     });
     const model = activeModel;
     weatherError = false;
-    const weather = readLayer(weatherKey(), () => fetchMapForecast(model, bounds, elevationAt, timeZone, resortPoints));
+    const weather = readLayer(weatherKey(), () =>
+      fetchMapForecast(model, bounds, elevationAt, timeZone, resortPoints, { snowLevel: terrainDetail }));
     weather.then(() => {
       if (ticket === requestId && !forecastLayerActive()) updateChart();
     }, () => {
@@ -1026,6 +1100,7 @@ export function createSnowOverlay({
     scale = null;
     sourceLine('Loading latest data…');
     syncTimeline(true);
+    updateSnowLevel();
     updateUI();
     redraw();
     if (active === 'terrain') return;
@@ -1184,8 +1259,16 @@ export function createSnowOverlay({
       if (rasterOverlay.clip) ctx.clip(rasterOverlay.clip);
       ctx.imageSmoothingEnabled = !projectedDepth() && !(active === 'total' && showGrid());
       ctx.imageSmoothingQuality = 'high';
-      ctx.globalAlpha = satOn ? 0.52 : 0.78;
+      ctx.globalAlpha = satOn || (terrainDetail && active === 'total' && aspectVisible()) ? 0.52 : 0.78;
       ctx.drawImage(rasterOverlay.image, ...rasterOverlay.rect);
+      ctx.restore();
+    }
+
+    if (snowLevelTime && snowLevelRaster) {
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(snowLevelRaster.image, ...snowLevelRaster.rect);
       ctx.restore();
     }
 
@@ -1329,6 +1412,13 @@ export function createSnowOverlay({
   });
 
   $('resort-detail').addEventListener('click', () => showForecast(TERRAIN_MODEL, TERRAIN_HORIZON));
+  $('snow-level-toggle').addEventListener('click', event => {
+    snowLevelEnabled = !snowLevelEnabled;
+    event.currentTarget.setAttribute('aria-pressed', String(snowLevelEnabled));
+    updateSnowLevel();
+    updateSpotCard();
+    redraw();
+  });
   $('long-outlook').addEventListener('click', () => {
     const model = MAP_MODELS[activeModel].horizonLabel === '14d' ? activeModel : OUTLOOK_MODEL;
     showForecast(model, '14d');
