@@ -530,17 +530,27 @@
       "operating_status": "open_for_2026_27_season",
       "daily_conditions_url": "https://sierraattahoe.com/hours-of-operation/",
       "coordinates": {
-        "latitude": 38.8005846,
-        "longitude": -120.079025
+        "latitude": 38.8008955,
+        "longitude": -120.098523
       },
       "locations": [
         {
           "id": "base",
-          "name": "Grandview Express base",
-          "latitude": 38.8005846,
-          "longitude": -120.079025,
-          "elevation_m": 2212.8,
-          "coordinate_source_url": "https://www.openstreetmap.org/node/460268548",
+          "name": "West Bowl Express base",
+          "latitude": 38.8008955,
+          "longitude": -120.098523,
+          "elevation_m": 2026.3,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460271573",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        },
+        {
+          "id": "mid",
+          "name": "Nob Hill upper terminal",
+          "latitude": 38.7898908,
+          "longitude": -120.0805531,
+          "elevation_m": 2479.9,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460271050",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
           "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
         },
@@ -584,12 +594,22 @@
       "elevation_points": [
         {
           "id": "base",
-          "name": "Grandview Express base",
-          "elevation_m": 2212.8,
-          "latitude": 38.8005846,
-          "longitude": -120.079025,
+          "name": "West Bowl Express base",
+          "elevation_m": 2026.3,
+          "latitude": 38.8008955,
+          "longitude": -120.098523,
           "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
-          "coordinate_source_url": "https://www.openstreetmap.org/node/460268548",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460271573",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "mid",
+          "name": "Nob Hill upper terminal",
+          "elevation_m": 2479.9,
+          "latitude": 38.7898908,
+          "longitude": -120.0805531,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460271050",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
         {
@@ -614,17 +634,17 @@
       "operating_status": "not_verified",
       "daily_conditions_url": "https://www.mammothmountain.com/on-the-mountain/mountain-report",
       "coordinates": {
-        "latitude": 37.6510607,
-        "longitude": -119.037773
+        "latitude": 37.6365519,
+        "longitude": -118.9903655
       },
       "locations": [
         {
           "id": "base",
-          "name": "Main Lodge · Panorama Gondola base",
-          "latitude": 37.6510607,
-          "longitude": -119.037773,
-          "elevation_m": 2712.6,
-          "coordinate_source_url": "https://www.openstreetmap.org/node/96939620",
+          "name": "Eagle Lodge · Eagle Express base",
+          "latitude": 37.6365519,
+          "longitude": -118.9903655,
+          "elevation_m": 2468.5,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/369251388",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
           "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
         },
@@ -657,12 +677,12 @@
       "elevation_points": [
         {
           "id": "base",
-          "name": "Main Lodge · Panorama Gondola base",
-          "elevation_m": 2712.6,
-          "latitude": 37.6510607,
-          "longitude": -119.037773,
+          "name": "Eagle Lodge · Eagle Express base",
+          "elevation_m": 2468.5,
+          "latitude": 37.6365519,
+          "longitude": -118.9903655,
           "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
-          "coordinate_source_url": "https://www.openstreetmap.org/node/96939620",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/369251388",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
         {
@@ -795,6 +815,16 @@
           "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
         },
         {
+          "id": "mid",
+          "name": "Majestic upper terminal",
+          "latitude": 40.5908183,
+          "longitude": -111.5782557,
+          "elevation_m": 2891.4,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/12086641245",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        },
+        {
           "id": "summit",
           "name": "Great Western Express upper terminal",
           "latitude": 40.5926076,
@@ -819,6 +849,16 @@
           "longitude": -111.5844257,
           "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/12086516307",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "mid",
+          "name": "Majestic upper terminal",
+          "elevation_m": 2891.4,
+          "latitude": 40.5908183,
+          "longitude": -111.5782557,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/12086641245",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
         {
@@ -858,6 +898,16 @@
           "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
         },
         {
+          "id": "mid",
+          "name": "Apex Express upper terminal",
+          "latitude": 40.6138146,
+          "longitude": -111.6016658,
+          "elevation_m": 2753.8,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/12095811344",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        },
+        {
           "id": "summit",
           "name": "Summit Express upper terminal",
           "latitude": 40.5988693,
@@ -882,6 +932,16 @@
           "longitude": -111.598279,
           "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/1510801216",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "mid",
+          "name": "Apex Express upper terminal",
+          "elevation_m": 2753.8,
+          "latitude": 40.6138146,
+          "longitude": -111.6016658,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/12095811344",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
         {
@@ -1004,6 +1064,16 @@
           "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
         },
         {
+          "id": "mid",
+          "name": "Albion Basin · Sunnyside upper terminal",
+          "latitude": 40.5818921,
+          "longitude": -111.6161189,
+          "elevation_m": 2879.5,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/1510040580",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        },
+        {
           "id": "summit",
           "name": "Sugarloaf upper terminal",
           "latitude": 40.567215,
@@ -1028,6 +1098,16 @@
           "longitude": -111.637994,
           "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/12086601660",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "mid",
+          "name": "Albion Basin · Sunnyside upper terminal",
+          "elevation_m": 2879.5,
+          "latitude": 40.5818921,
+          "longitude": -111.6161189,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/1510040580",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
         {
@@ -1067,6 +1147,16 @@
           "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
         },
         {
+          "id": "mid",
+          "name": "Little Cloud base",
+          "latitude": 40.5622272,
+          "longitude": -111.6567301,
+          "elevation_m": 2903.7,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/12099817690",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        },
+        {
           "id": "summit",
           "name": "Hidden Peak · Aerial Tram upper terminal",
           "latitude": 40.5610538,
@@ -1091,6 +1181,16 @@
           "longitude": -111.656343,
           "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/83516850",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "mid",
+          "name": "Little Cloud base",
+          "elevation_m": 2903.7,
+          "latitude": 40.5622272,
+          "longitude": -111.6567301,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/12099817690",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
         {

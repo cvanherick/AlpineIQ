@@ -5,12 +5,6 @@ import { fetchResortRegistry } from './api.js';
 const $ = id => document.getElementById(id);
 const mountain = $('mountain');
 const params = new URLSearchParams(location.search);
-const requestedMountain = params.get('mountain');
-const slug = requestedMountain === 'alpine-meadows' ? 'palisades' : requestedMountain;
-if ([...mountain.options].some(o => o.value === slug)) mountain.value = slug;
-
-const root = mountain.value + '/';
-document.title = mountain.selectedOptions[0].text + ' · AlpineIQ Snow Map';
 
 const resortMeta = {
   palisades: {
@@ -43,17 +37,21 @@ const resortMeta = {
   },
 };
 
+const requestedResort = params.get('resort');
+const resortMountain = Object.keys(resortMeta).find(key => (
+  [resortMeta[key].forecast, ...(resortMeta[key].resorts ?? [])].includes(requestedResort)
+));
+const requestedMountain = params.get('mountain') || resortMountain;
+const slug = requestedMountain === 'alpine-meadows' ? 'palisades' : requestedMountain;
+if (Object.hasOwn(resortMeta, slug)) mountain.value = slug;
+const root = mountain.value + '/';
+document.title = mountain.selectedOptions[0].text + ' · AlpineIQ Snow Map';
+
 const mountainMeta = resortMeta[mountain.value];
 $('mountain-meta').textContent = mountainMeta.subtitle;
 $('resort-site').href = mountainMeta.site;
 if (mountainMeta.linkLabel) $('resort-site').textContent = mountainMeta.linkLabel;
 
-function setForecastLinks(slug) {
-  for (const link of document.querySelectorAll('[data-forecast-link]')) {
-    link.href = 'weather.html?' + new URLSearchParams({ resort: slug });
-  }
-}
-setForecastLinks(mountainMeta.forecast);
 mountain.onchange = () => location.assign('?' + new URLSearchParams({ mountain: mountain.value }));
 
 const canvas = $('map');
@@ -84,9 +82,10 @@ async function get(file) {
     : new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
-const atlasResorts = mountainMeta.resorts ? fetchResortRegistry({ staticMode: true }).then(registry =>
-  mountainMeta.resorts.map(slug => registry.find(resort => resort.slug === slug)).filter(Boolean),
-).catch(error => { console.warn('Could not load resort locations', error); return []; }) : [];
+const resortSlugs = mountainMeta.resorts ?? [mountainMeta.forecast];
+const atlasResorts = fetchResortRegistry({ staticMode: true }).then(registry =>
+  resortSlugs.map(slug => registry.find(resort => resort.slug === slug)).filter(Boolean),
+).catch(error => { console.warn('Could not load resort locations', error); return []; });
 
 Promise.all([...['relief.json', 'ski.json', 'height.bin'].map(get), atlasResorts])
   .then(init)
@@ -151,7 +150,9 @@ function init([meta, features, buffer, resorts]) {
     initial: params.get('snow'),
     initialModel: params.get('model'),
     initialHorizon: params.get('horizon'),
-    initialDaily: params.get('range') === '14d',
+    initialDepthDay: params.get('depth-day'),
+    initialResort: resorts.find(resort => resort.slug === requestedResort)?.slug || mountainMeta.forecast,
+    resorts,
     redraw: () => { textureDirty = true; draw(); },
     resetPoint: () => { sampledPoint = null; },
     setSampledPoint: ([lon, lat]) => { sampledPoint = toMap(lon, lat); },
@@ -162,6 +163,7 @@ function init([meta, features, buffer, resorts]) {
     if (snow.active()) next.set('snow', snow.active());
     if (snow.model()) next.set('model', snow.model());
     if (snow.horizon()) next.set('horizon', snow.horizon());
+    if (snow.depthDay()) next.set('depth-day', snow.depthDay());
     if (show3D) next.set('view', '3d');
     location.assign('?' + next);
   };
@@ -224,12 +226,12 @@ function init([meta, features, buffer, resorts]) {
       { name: 'Olympic Valley', point: connector.xy.reduce((n, p) => p[1] < n[1] ? p : n) },
       { name: 'Alpine Meadows', point: connector.xy.reduce((s, p) => p[1] > s[1] ? p : s) },
     ]
-    : resorts.map(resort => ({
+    : !mountainMeta.resorts ? [] : resorts.map(resort => ({
       name: resort.name,
       point: toMap(resort.coordinates.longitude, resort.coordinates.latitude),
     }));
 
-  const visible = f => f.kind === 'peak' ? $('peak').checked : $('run').checked;
+  const visible = f => $(f.kind)?.checked;
 
   let W, H, cx, cy, scale, base;
   const scene = $('scene');
@@ -294,7 +296,7 @@ function init([meta, features, buffer, resorts]) {
     target.drawImage(raster, 0, 0, w * mx, h * my);
     snow.paint(target);
 
-    if ($('run').checked) {
+    if ($('run').checked || $('lift').checked) {
       target.lineCap = target.lineJoin = 'round';
       for (const f of active) {
         if (f.kind === 'peak') continue;
@@ -566,7 +568,7 @@ function init([meta, features, buffer, resorts]) {
   $('view-3d').onclick = toggle3D;
   $('home').onclick = () => {
     $('resort-jump').value = '';
-    setForecastLinks(mountainMeta.forecast);
+    snow.focusResort(mountainMeta.forecast);
     $('resort-site').href = mountainMeta.site;
     if (mountainMeta.linkLabel) $('resort-site').textContent = mountainMeta.linkLabel;
     sampledPoint = null;
@@ -576,7 +578,7 @@ function init([meta, features, buffer, resorts]) {
     tilt = .88;
     home();
   };
-  if (resorts.length) {
+  if (mountainMeta.resorts && resorts.length) {
     const jump = $('resort-jump');
     jump.append(...resorts.map(resort => new Option(resort.name, resort.slug)));
     $('resort-jump-control').hidden = false;
@@ -587,13 +589,14 @@ function init([meta, features, buffer, resorts]) {
         return;
       }
       const { longitude, latitude } = resort.coordinates;
-      setForecastLinks(resort.slug);
+      snow.focusResort(resort.slug);
       $('resort-site').href = resort.daily_conditions_url;
       $('resort-site').textContent = 'Mountain report ↗';
       [cx, cy] = toMap(longitude, latitude);
       scale = clamp(Math.min(W, H) / 3600, base, base * 16);
       snow.inspectResort(longitude, latitude, resort.name);
     };
+    if (resorts.some(resort => resort.slug === requestedResort)) jump.value = requestedResort;
   }
   $('units').onclick = () => {
     metric = !metric;
@@ -614,6 +617,7 @@ function init([meta, features, buffer, resorts]) {
 
   paint();
   home();
+  if ($('resort-jump').value) $('resort-jump').onchange();
   new ResizeObserver(() => resize()).observe($('viewer'));
   if (params.get('view') === '3d') toggle3D();
   snow.load();

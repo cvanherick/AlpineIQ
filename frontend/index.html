@@ -16,8 +16,7 @@
     <strong>ALPINE<span>IQ</span></strong>
   </a>
   <nav class="site-nav" aria-label="Main navigation">
-    <a class="active" href="./">Snow Map</a>
-    <a href="weather.html" data-forecast-link>Snowfall Forecast</a>
+    <a class="active" href="#snow-chart">Snowfall Forecast</a>
   </nav>
   <button id="units" type="button" title="Toggle Imperial / Metric units">°F · in · ft</button>
 </header>
@@ -44,55 +43,39 @@
   </div>
 
   <section id="snow-hero" aria-label="Snowfall forecast summary">
-    <div id="model-tabs" class="segmented" role="group" aria-label="Forecast model">
-      <button type="button" data-model="ncep_rrfs_conus" aria-pressed="true">RRFS<span>3 km · 72h</span></button>
-      <button type="button" data-model="ncep_nbm_conus" aria-pressed="false">NBM<span>2.5 km · 10d</span></button>
-      <button type="button" data-model="gfs_global" aria-pressed="false">GFS<span>Global · 14d</span></button>
-      <button type="button" data-model="ecmwf_ifs025" aria-pressed="false">ECMWF<span>0.25° · 14d</span></button>
-    </div>
-
-    <div class="hero-card" id="forecast-card">
-      <div class="hero-top">
-        <span class="hero-kicker" id="hero-kicker">TOTAL SNOWFALL · 72H</span>
-        <span class="hero-place" id="hero-place">Mountain center</span>
-      </div>
-      <div class="hero-value-row">
-        <strong id="hero-total">—</strong>
-        <span id="hero-sub">Loading snowfall…</span>
-      </div>
-
-      <div id="horizon-pills" class="horizon-pills" role="group" aria-label="Accumulation horizon"></div>
-
-      <div id="band-grid" class="band-grid" aria-label="Snowfall by elevation band"></div>
-    </div>
-
     <div class="hero-card" id="depth-card" hidden>
       <div class="hero-top">
         <span class="hero-kicker">ESTIMATED SNOW DEPTH</span>
-        <span class="hero-place">NOAA NOHRSC · ~1 km</span>
+        <span class="hero-place" id="depth-provider">NOAA NOHRSC</span>
       </div>
       <div class="hero-value-row">
         <strong id="depth-hero">—</strong>
         <span id="depth-sub">Select a spot on the map</span>
       </div>
-      <button type="button" class="back-to-snow" id="back-to-snow">Back to Total Snowfall →</button>
+      <label class="depth-picker">Snow depth map
+        <select id="depth-day"><option value="0">Current analysis</option></select>
+      </label>
     </div>
 
-    <div id="snow-chart" class="panel-card" hidden>
+    <section id="snow-chart" class="panel-card" aria-labelledby="snow-chart-title">
       <div class="chart-head">
         <div>
-          <strong id="snow-chart-title">Snowfall timeline</strong>
+          <h1 id="snow-chart-title">Daily snowfall</h1>
           <span id="snow-chart-max" class="muted"></span>
         </div>
-        <div class="mode-switch" role="group" aria-label="Timeline mode">
-          <button type="button" data-mode="window" aria-pressed="true">Total</button>
-          <button type="button" data-mode="cumulative" aria-pressed="false">To Time</button>
-          <button type="button" data-mode="step" aria-pressed="false">Interval</button>
+        <div class="mode-switch" role="group" aria-label="Snowfall chart interval">
+          <button type="button" id="chart-daily" aria-pressed="true">Daily</button>
+          <button type="button" id="chart-hourly" aria-pressed="false">Hourly</button>
         </div>
       </div>
-      <div id="snow-bars" role="group" aria-label="Snowfall intervals"></div>
+      <div class="chart-caption">
+        <p id="snow-chart-note" class="muted"></p>
+        <button type="button" id="chart-reset" hidden>Show total</button>
+      </div>
+      <div id="snow-bars" role="group" aria-label="Snowfall forecast by elevation"></div>
+      <div id="snow-chart-dates" class="snow-chart-dates" aria-hidden="true"></div>
       <div class="snow-chart-axis"><span id="snow-chart-start"></span><span id="snow-chart-end"></span></div>
-
+      <div id="band-grid" class="band-grid" aria-label="Base, mid-mountain, and peak totals"></div>
       <div id="snow-time" hidden>
         <div class="time-row">
           <span id="snow-window"></span>
@@ -109,7 +92,35 @@
           <button type="button" id="snow-next" aria-label="Next step">›</button>
         </div>
       </div>
-    </div>
+    </section>
+
+    <details class="panel-card" id="forecast-settings">
+      <summary>Forecast settings</summary>
+      <div id="model-tabs" class="segmented" role="group" aria-label="Forecast model">
+        <button type="button" data-model="ncep_rrfs_conus" aria-pressed="false">RRFS<span>3 km · 72h</span></button>
+        <button type="button" data-model="ncep_nbm_conus" aria-pressed="false">NBM<span>2.5 km · 10d</span></button>
+        <button type="button" data-model="gfs_global" aria-pressed="true">GFS<span>Global · 14d</span></button>
+        <button type="button" data-model="ecmwf_ifs025" aria-pressed="false">ECMWF<span>0.25° · 14d</span></button>
+      </div>
+      <div class="map-time-controls">
+        <div class="mode-switch" role="group" aria-label="Timeline mode">
+          <button type="button" data-mode="window" aria-pressed="true">Total</button>
+          <button type="button" data-mode="cumulative" aria-pressed="false">To Time</button>
+          <button type="button" data-mode="step" aria-pressed="false">Interval</button>
+        </div>
+      </div>
+      <div id="forecast-card">
+        <div class="hero-top">
+          <span class="hero-kicker" id="hero-kicker">TOTAL SNOWFALL · 14D</span>
+          <span class="hero-place" id="hero-place">Mountain center</span>
+        </div>
+        <div class="hero-value-row">
+          <strong id="hero-total">—</strong>
+          <span id="hero-sub">Loading snowfall…</span>
+        </div>
+        <div id="horizon-pills" class="horizon-pills" role="group" aria-label="Accumulation horizon"></div>
+      </div>
+    </details>
 
     <div id="spot-card" class="panel-card">
       <div class="spot-head">
@@ -136,8 +147,7 @@
   <div id="snow-status" role="status"></div>
   <div id="context-status" role="status"></div>
   <footer>
-    Forecasts are provider downscaling, not trail-scale validation or safety advice ·
-    <a href="weather.html" data-forecast-link>Resort forecast ↗</a>
+    Forecasts are model estimates at the listed locations and elevations.
   </footer>
 </aside>
 
@@ -147,11 +157,8 @@
 
   <div id="overlay-bar">
     <div id="snow-layers" role="group" aria-label="Map overlays">
-      <button type="button" data-snow="total" aria-pressed="true">Total Snow</button>
+      <button type="button" data-snow="total" aria-pressed="true">Snowfall</button>
       <button type="button" data-snow="depth" aria-pressed="false">Snow Depth</button>
-      <button type="button" data-snow="freeze" aria-pressed="false">Freezing Lvl</button>
-      <button type="button" data-snow="precip" aria-pressed="false">Precip</button>
-      <button type="button" data-snow="wind" aria-pressed="false">Wind</button>
       <button type="button" id="more-layers-btn" aria-expanded="false" aria-controls="layers-popover">Layers ▾</button>
       <button type="button" id="view-3d" aria-pressed="false" title="Toggle 3D terrain">3D</button>
     </div>
@@ -160,7 +167,7 @@
       <div class="pop-group">
         <div class="pop-title">Primary weather overlay</div>
         <div class="pop-pills" id="all-layer-pills">
-          <button type="button" data-snow="total" aria-pressed="true">Total Snow</button>
+          <button type="button" data-snow="total" aria-pressed="true">Snowfall</button>
           <button type="button" data-snow="depth" aria-pressed="false">Snow Depth</button>
           <button type="button" data-snow="freeze" aria-pressed="false">Freezing Lvl</button>
           <button type="button" data-snow="precip" aria-pressed="false">Total Precip</button>
@@ -190,7 +197,8 @@
         <div id="checks" class="pop-checks">
           <label><input type="checkbox" checked id="peak">Peaks</label>
           <label><input type="checkbox" checked id="lines">Contours</label>
-          <label><input type="checkbox" id="run">Trails &amp; lifts</label>
+          <label><input type="checkbox" id="lift" checked>Lifts</label>
+          <label><input type="checkbox" id="run">Ski trails</label>
         </div>
         <div id="terrain-legend"></div>
       </div>

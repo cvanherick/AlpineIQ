@@ -4,6 +4,7 @@ import {
   elevationBandCells,
   fetchMapForecast,
   fetchNewSnow,
+  fetchProjectedDepth,
   fetchSnowDepth,
   fetchSnowOutlook,
   fetchSpotComparison,
@@ -52,6 +53,56 @@ test('hourly forecast rejects mismatched terrain samples', async t => {
   await assert.rejects(
     fetchNewSnow([-120.01, 39, -120, 39.01], () => 2100), /unavailable/,
   );
+});
+
+test('named forecast points have their own values and stay separate from map cells', async t => {
+  const start = Date.UTC(2026, 11, 16, 19);
+  t.mock.method(Date, 'now', () => start);
+  const points = [
+    { id: 'base', resort: 'test', latitude: 39.0031, longitude: -120.0041, elevation_m: 1925.2 },
+    { id: 'mid', resort: 'test', latitude: 39.0042, longitude: -120.0052, elevation_m: 2210 },
+    { id: 'summit', resort: 'test', latitude: 39.0073, longitude: -120.0013, elevation_m: 2650 },
+  ];
+  t.mock.method(globalThis, 'fetch', async url => {
+    const params = new URL(url).searchParams;
+    assert.equal(params.get('elevation'), '2100,1925,2210,2650');
+    assert.equal(params.get('latitude'), '39.005,39.0031,39.0042,39.0073');
+    return Response.json(params.get('elevation').split(',').map((elevation, index) => ({
+      latitude: 39.004,
+      longitude: -120.004,
+      elevation: index === 2 ? 9999 : Number(elevation),
+      hourly_units: { time: 'unixtime', snowfall: 'cm' },
+      hourly: { time: [(start + HOUR) / 1000], snowfall: [index + 1] },
+    })));
+  });
+  const forecast = await fetchNewSnow([-120.01, 39, -120, 39.01], () => 2100, points);
+  assert.equal(forecast.cells.length, 1);
+  assert.deepEqual(forecast.locations.map(site => site.id), ['base', 'mid', 'summit']);
+  assert.deepEqual(forecast.locations.map(site => totalSnow(site, start + HOUR, 1)), [.02, null, .04]);
+});
+
+test('GFS projected depth keeps physical depth and missing days distinct through day 14', async t => {
+  const start = Date.UTC(2026, 11, 16, 19);
+  const time = [0, 24, 48, 336].map(hour => (start + hour * HOUR) / 1000);
+  t.mock.method(globalThis, 'fetch', async url => {
+    const params = new URL(url).searchParams;
+    assert.equal(params.get('models'), 'gfs_global');
+    assert.equal(params.get('hourly'), 'snow_depth');
+    assert.equal(params.get('forecast_hours'), '337');
+    assert.equal(params.get('elevation'), 'nan');
+    assert.equal(params.get('cell_selection'), 'nearest');
+    return Response.json({
+      latitude: 39.005, longitude: -120.005, elevation: 1800,
+      hourly_units: { time: 'unixtime', snow_depth: 'm' },
+      hourly: { time, snow_depth: [1.2, 0, null, 0.35] },
+    });
+  });
+  const depth = await fetchProjectedDepth([-120.01, 39, -120, 39.01]);
+  assert.equal(depth.validTimes.length, 14);
+  assert.equal(depth.validTimes.at(-1), start + 336 * HOUR);
+  assert.equal(depth.cells[0].depthByTime.get(depth.validTimes[0]), 0);
+  assert.equal(depth.cells[0].depthByTime.has(depth.validTimes[1]), false);
+  assert.equal(depth.cells[0].depthByTime.get(depth.validTimes.at(-1)), .35);
 });
 
 test('numeric depth cells match returned coordinates even when results are reordered or absent', async t => {

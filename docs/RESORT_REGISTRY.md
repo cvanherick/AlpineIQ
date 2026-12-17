@@ -8,7 +8,7 @@ The status values below are season-level checks reported by resort sources on th
 |---|---|---:|---:|---|
 | Palisades Tahoe | Open for 2026/27 season | 6,200 ft / 1,889.7600 m | 9,050 ft / 2,758.4400 m overall resort peak | Olympic Valley and Alpine Meadows points |
 | Alpine Meadows | Open for 2026/27 season | 6,835 ft / 2,083.3080 m | 8,637 ft / 2,632.5576 m Ward Peak | Summit Six points under Palisades Tahoe |
-| Sierra-at-Tahoe | Open for 2026/27 season | 6,640 ft / 2,023.8720 m | 8,852 ft / 2,698.0896 m | Grandview Express terminals |
+| Sierra-at-Tahoe | Open for 2026/27 season | 6,640 ft / 2,023.8720 m | 8,852 ft / 2,698.0896 m | West Bowl base, Nob Hill mid-mountain, Grandview upper terminal |
 | Sugar Bowl | Open for 2026/27 season | 6,883 ft / 2,098.7784 m | 8,383 ft / 2,555.8584 m | Pending coordinates |
 | Diamond Peak | Open for 2026/27 season | 6,700 ft / 2,042.1600 m | 8,540 ft / 2,602.9920 m | Pending coordinates |
 | Homewood Mountain Resort | Open for 2026/27 season | 6,230 ft / 1,898.9040 m | 7,880 ft / 2,401.8240 m | Pending coordinates |
@@ -38,7 +38,7 @@ The status values below are season-level checks reported by resort sources on th
 
 ## Forecast coverage reviewed December 16, 2026
 
-The Snowfall Forecast picker lists Palisades Tahoe with Alpine Meadows, Sierra-at-Tahoe, Mammoth Mountain, Mt. Bachelor, Brighton, Solitude, Deer Valley, Alta, and Snowbird. The new point records reference exact OpenStreetMap nodes at mapped lift terminals and their corresponding USGS 3DEP ground elevations. The Utah points and day boundaries use Mountain Time. [Terrain and data sources](TERRAIN.md)
+The atlas covers Palisades Tahoe with Alpine Meadows, Sierra-at-Tahoe, Mammoth Mountain, Mt. Bachelor, Brighton, Solitude, Deer Valley, Alta, and Snowbird. The chart uses base, mid-mountain, and upper-mountain points. New point records reference mapped OpenStreetMap lift terminals and their corresponding USGS 3DEP ground elevations. Utah day boundaries use Mountain Time. [Terrain and data sources](TERRAIN.md)
 
 ## Coordinate and elevation cautions
 

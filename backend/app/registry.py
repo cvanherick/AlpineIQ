@@ -260,7 +260,8 @@ _RESORTS: list[dict[str, Any]] = [
     _atlas_resort(
         "sierra-at-tahoe", "Sierra-at-Tahoe", "California", "Lake Tahoe", "America/Los_Angeles",
         "https://sierraattahoe.com/hours-of-operation/", [
-            _lift_point("base", "Grandview Express base", 460268548, 38.8005846, -120.079025, 2212.8),
+            _lift_point("base", "West Bowl Express base", 460271573, 38.8008955, -120.098523, 2026.3),
+            _lift_point("mid", "Nob Hill upper terminal", 460271050, 38.7898908, -120.0805531, 2479.9),
             _lift_point("summit", "Grandview Express upper terminal", 460268549, 38.7954853, -120.063306, 2695.3),
         ],
         website="https://sierraattahoe.com/",
@@ -277,7 +278,7 @@ _RESORTS: list[dict[str, Any]] = [
     _atlas_resort(
         "mammoth-mountain", "Mammoth Mountain", "California", "Eastern Sierra", "America/Los_Angeles",
         "https://www.mammothmountain.com/on-the-mountain/mountain-report", [
-            _lift_point("base", "Main Lodge · Panorama Gondola base", 96939620, 37.6510607, -119.037773, 2712.6),
+            _lift_point("base", "Eagle Lodge · Eagle Express base", 369251388, 37.6365519, -118.9903655, 2468.5),
             _lift_point("mid", "Panorama Gondola middle station", 96939622, 37.6424998, -119.030367, 2931.9),
             _lift_point("summit", "Panorama Gondola upper terminal", 96939624, 37.6306485, -119.033229, 3361.8),
         ],
@@ -294,6 +295,7 @@ _RESORTS: list[dict[str, Any]] = [
         "brighton", "Brighton", "Utah", "Big Cottonwood Canyon", "America/Denver",
         "https://www.brightonresort.com/conditions", [
             _lift_point("base", "Crest 6 base", 12086516307, 40.5971851, -111.5844257, 2678.1),
+            _lift_point("mid", "Majestic upper terminal", 12086641245, 40.5908183, -111.5782557, 2891.4),
             _lift_point("summit", "Great Western Express upper terminal", 12086516351, 40.5926076, -111.5616197, 3183.9),
         ],
     ),
@@ -301,6 +303,7 @@ _RESORTS: list[dict[str, Any]] = [
         "solitude", "Solitude", "Utah", "Big Cottonwood Canyon", "America/Denver",
         "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps", [
             _lift_point("base", "Moonbeam Express base", 1510801216, 40.6235642, -111.598279, 2469.2),
+            _lift_point("mid", "Apex Express upper terminal", 12095811344, 40.6138146, -111.6016658, 2753.8),
             _lift_point("summit", "Summit Express upper terminal", 12095742217, 40.5988693, -111.6064411, 3051),
         ],
     ),
@@ -316,6 +319,7 @@ _RESORTS: list[dict[str, Any]] = [
         "alta", "Alta", "Utah", "Little Cottonwood Canyon", "America/Denver",
         "https://www.alta.com/status", [
             _lift_point("base", "Wildcat base · Collins lift", 12086601660, 40.5879626, -111.637994, 2603.8),
+            _lift_point("mid", "Albion Basin · Sunnyside upper terminal", 1510040580, 40.5818921, -111.6161189, 2879.5),
             _lift_point("summit", "Sugarloaf upper terminal", 1509814217, 40.567215, -111.628372, 3215.4),
         ],
     ),
@@ -323,6 +327,7 @@ _RESORTS: list[dict[str, Any]] = [
         "snowbird", "Snowbird", "Utah", "Little Cottonwood Canyon", "America/Denver",
         "https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/", [
             _lift_point("base", "Snowbird Center · Aerial Tram base", 83516850, 40.5810051, -111.656343, 2466.7),
+            _lift_point("mid", "Little Cloud base", 12099817690, 40.5622272, -111.6567301, 2903.7),
             _lift_point("summit", "Hidden Peak · Aerial Tram upper terminal", 12099818211, 40.5610538, -111.6452194, 3342.1),
         ],
     ),

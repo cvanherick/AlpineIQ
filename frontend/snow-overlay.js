@@ -1,11 +1,13 @@
 import {
   DAY,
+  DEPTH_FORECAST_DAYS,
   FORECAST_MODEL,
   HOUR,
   MAP_MODELS,
+  OUTLOOK_MODEL,
   RESORT_TIME_ZONE,
-  elevationBandCells,
   fetchMapForecast,
+  fetchProjectedDepth,
   fetchSnowDepth,
   fetchSpotComparison,
   snowLiquidRatio,
@@ -31,6 +33,11 @@ const numFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 const intFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const CACHE_TTL_MS = 15 * 60_000;
 const RADAR_TTL_MS = 5 * 60_000;
+const ELEVATIONS = [
+  { id: 'base', label: 'Base' },
+  { id: 'mid', label: 'Mid-mountain' },
+  { id: 'summit', label: 'Peak' },
+];
 
 const LAYER_LABELS = {
   total: 'Total snowfall',
@@ -100,7 +107,9 @@ export function createSnowOverlay({
   initial,
   initialModel,
   initialHorizon,
-  initialDaily,
+  initialDepthDay,
+  initialResort,
+  resorts,
 }) {
   const $ = id => document.getElementById(id);
   const timestampFmt = new Intl.DateTimeFormat('en-US', {
@@ -112,10 +121,11 @@ export function createSnowOverlay({
   const shortDayHourFmt = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', hour: 'numeric' });
 
   let active = normalizeInitialLayer(initial);
-  let activeModel = Object.hasOwn(MAP_MODELS, initialModel)
-    ? initialModel
-    : initialDaily ? 'gfs_global' : FORECAST_MODEL;
-  let activeHorizon = initialHorizon || (initialDaily ? '14d' : (MAP_MODELS[activeModel].horizons.at(-1)?.id || '72h'));
+  let activeModel = Object.hasOwn(MAP_MODELS, initialModel) ? initialModel : OUTLOOK_MODEL;
+  let activeHorizon = initialHorizon || MAP_MODELS[activeModel].horizons.at(-1).id;
+  let resortSlug = initialResort;
+  let depthDay = Number(initialDepthDay);
+  if (!Number.isInteger(depthDay) || depthDay < 0 || depthDay > DEPTH_FORECAST_DAYS) depthDay = 0;
   let timeMode = 'window'; // 'window' | 'cumulative' | 'step'
   let data = null;
   let point = null;
@@ -126,9 +136,23 @@ export function createSnowOverlay({
   let compareRequestId = 0;
   let times = [];
   let end = null;
+  let selectedChartFrame = null;
+  let weatherError = false;
 
   const cache = new Map();
+  const inFlight = new Map();
   const compareCache = new Map();
+  const resortPoints = resorts.flatMap(resort => resort.locations
+    .filter(point => ELEVATIONS.some(band => band.id === point.id))
+    .map(point => ({ ...point, resort: resort.slug })));
+  const $depthDay = $('depth-day');
+  $depthDay.append(...Array.from({ length: DEPTH_FORECAST_DAYS }, (_, i) =>
+    new Option(`Day ${i + 1} · GFS forecast`, String(i + 1))));
+  $depthDay.value = String(depthDay);
+  const weatherKey = () => `model:${activeModel}`;
+  const currentWeather = () => cache.get(weatherKey());
+  const projectedDepth = () => active === 'depth' && depthDay > 0;
+  const depthValidAt = () => data?.validTimes?.[depthDay - 1];
 
   let satellite = null;
   let radar = null;
@@ -181,18 +205,20 @@ export function createSnowOverlay({
     return firstForecastHour(data);
   }
 
-  function windowValueFor(cell, mapKey, dailyKey, horizonSpec) {
-    if (!cell || !data) return null;
+  function windowValueFor(cell, mapKey, dailyKey, horizonSpec, forecast = data) {
+    if (!cell || !forecast) return null;
     if (horizonSpec.type === 'hours') {
       const h = horizonSpec.value;
-      return totalMapRange(cell[mapKey], firstForecastHour(data) + (h - 1) * HOUR, h);
+      return totalMapRange(cell[mapKey], firstForecastHour(forecast) + (h - 1) * HOUR, h);
     }
-    return totalDailyMapRange(cell[dailyKey], data.dates, horizonSpec.value);
+    return totalDailyMapRange(cell[dailyKey], forecast.dates, horizonSpec.value);
   }
 
   function valueFor(cell) {
     if (!cell || !data || active === 'terrain') return null;
-    if (active === 'depth') return cell.depth;
+    if (active === 'depth') return projectedDepth()
+      ? cell.depthByTime?.get(depthValidAt()) ?? null
+      : cell.depth;
 
     if (active === 'total' || active === 'precip') {
       const mapKey = active === 'total' ? 'snowfallByEnd' : 'precipByEnd';
@@ -298,7 +324,7 @@ export function createSnowOverlay({
 
   function buildDepthImage() {
     const cells = data.cells;
-    const valid = cells.filter(cell => Number.isFinite(cell.depth));
+    const valid = cells.filter(cell => Number.isFinite(valueFor(cell)));
     if (!valid.length) return null;
     const west = Math.min(...cells.map(c => c.bounds[0]));
     const north = Math.max(...cells.map(c => c.bounds[3]));
@@ -311,9 +337,10 @@ export function createSnowOverlay({
     image.height = Math.max(...cells.map(row)) + 1;
     const target = image.getContext('2d');
     const clip = new Path2D();
-    const range = scale?.range ?? [Math.min(...valid.map(c => c.depth)), Math.max(...valid.map(c => c.depth))];
+    const depths = valid.map(valueFor);
+    const range = scale?.range ?? [Math.min(...depths), Math.max(...depths)];
     for (const cell of valid) {
-      target.fillStyle = depthColor(range, cell.depth);
+      target.fillStyle = depthColor(range, valueFor(cell));
       target.fillRect(col(cell), row(cell), 1, 1);
       const [left, top] = toMap(cell.bounds[0], cell.bounds[3]);
       const [right, bottom] = toMap(cell.bounds[2], cell.bounds[1]);
@@ -454,12 +481,12 @@ export function createSnowOverlay({
       return;
     }
     box.hidden = false;
-    $('legend-title').textContent = LAYER_LABELS[active] || active;
+    $('legend-title').textContent = projectedDepth() ? 'Forecast snow depth (GFS)' : LAYER_LABELS[active];
 
     if (active === 'depth') {
       const range = scale?.range;
       if (!range) {
-        unitNote.textContent = 'No depth cells over terrain';
+        unitNote.textContent = 'Snow depth unavailable at this time';
         return;
       }
       const [low, high] = range;
@@ -476,6 +503,7 @@ export function createSnowOverlay({
         labels.append(s);
       });
       colors.append(bar, labels);
+      if (projectedDepth()) unitNote.textContent = 'Coarse model grid';
       return;
     }
 
@@ -555,6 +583,7 @@ export function createSnowOverlay({
       btn.addEventListener('click', () => {
         activeHorizon = h.id;
         timeMode = 'window';
+        selectedChartFrame = null;
         if (!forecastLayerActive()) setLayer('total');
         else syncViewAfterControl(true);
       });
@@ -563,40 +592,40 @@ export function createSnowOverlay({
     container.replaceChildren(...buttons);
   }
 
-  function renderElevationBands(selectedCell) {
+  function renderElevationBands(locations, forecast, selected, daily, stepHours) {
     const container = $('band-grid');
-    if (!data?.cells?.length) {
-      container.replaceChildren();
-      return;
-    }
-    const bands = elevationBandCells(data.cells, resortBounds);
-    if (!bands) {
-      container.replaceChildren();
-      return;
-    }
-    const spec = currentHorizonSpec();
-    const rows = [
-      { key: 'low', label: 'Low', cell: bands.low },
-      { key: 'mid', label: 'Mid', cell: bands.mid },
-      { key: 'peak', label: 'Peak', cell: bands.peak },
-    ];
-    container.replaceChildren(...rows.map(({ label, cell }) => {
+    container.replaceChildren(...ELEVATIONS.map(({ id, label }, index) => {
+      const cell = locations[index];
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.setAttribute('aria-pressed', String(Boolean(point && selectedCell === cell)));
-      const snowM = windowValueFor(cell, 'snowfallByEnd', 'snowfallByDate', spec);
+      btn.dataset.elevation = id;
+      btn.disabled = !cell;
+      btn.setAttribute('aria-pressed', String(Boolean(point && cell && point[0] === cell.lon && point[1] === cell.lat)));
+      let snowM = windowValueFor(cell, 'snowfallByEnd', 'snowfallByDate', currentHorizonSpec(), forecast);
+      if (selected && cell) {
+        if (timeMode === 'cumulative' && forecastLayerActive()) {
+          snowM = daily ? totalDailySnow(cell, forecast.dates, forecast.dates.indexOf(selected) + 1)
+            : totalSnow(cell, selected, (selected - firstForecastHour(forecast)) / HOUR + 1);
+        } else {
+          snowM = daily ? cell.snowfallByDate.get(selected) : totalSnow(cell, selected, stepHours);
+        }
+      }
       const k = document.createElement('span');
       k.className = 'band-label';
       k.textContent = label;
       const el = document.createElement('span');
       el.className = 'band-elev';
-      el.textContent = formatElev(cell.elevation, useMetric());
+      el.textContent = formatElev(cell?.elevation, useMetric());
       const v = document.createElement('span');
       v.className = 'band-val';
       v.textContent = snowWithUnits(snowM);
-      btn.append(k, el, v);
+      const place = document.createElement('span');
+      place.className = 'band-place';
+      place.textContent = cell?.name || 'Location unavailable';
+      btn.append(k, v, el, place);
       btn.addEventListener('click', () => {
-        selectPoint(cell.lon, cell.lat, true);
+        selectPoint(cell.lon, cell.lat, true, cell.name);
+        container.querySelector(`[data-elevation="${id}"]`)?.focus({ preventScroll: true });
       });
       return btn;
     }));
@@ -608,14 +637,15 @@ export function createSnowOverlay({
     $('depth-card').hidden = !depthActive;
 
     const pos = activeSamplePoint();
-    const cell = cellAt(...pos);
+    const cell = (!depthActive && selectedForecastLocation()) || cellAt(...pos);
 
     if (depthActive) {
-      const d = cell?.depth;
+      const d = valueFor(cell);
+      $('depth-provider').textContent = projectedDepth() ? 'NOAA GFS forecast' : 'NOAA NOHRSC analysis';
       $('depth-hero').textContent = Number.isFinite(d) ? snowWithUnits(d) : '—';
-      $('depth-sub').textContent = Number.isFinite(d)
-        ? (point ? 'Selected cell snowpack depth' : 'Mountain center snowpack depth')
-        : 'Select a shaded cell for depth';
+      $('depth-sub').textContent = projectedDepth() && depthValidAt()
+        ? `Valid ${timestampFmt.format(depthValidAt())}`
+        : Number.isFinite(d) ? 'Snowpack at selected location' : 'Select a shaded area for depth';
       return;
     }
 
@@ -660,12 +690,11 @@ export function createSnowOverlay({
     $('hero-sub').textContent = subParts.join(' · ') || (data ? 'Select a spot on the map' : 'Loading forecast…');
 
     renderHorizons(cell);
-    renderElevationBands(cell);
   }
 
   function updateSpotCard() {
     const pos = activeSamplePoint();
-    const cell = cellAt(...pos);
+    const cell = (forecastLayerActive() && selectedForecastLocation()) || cellAt(...pos);
     const terrainElevM = elevationAt(...pos);
     const slopeDeg = slopeAt ? slopeAt(...pos) : null;
 
@@ -677,7 +706,7 @@ export function createSnowOverlay({
 
     const metrics = [];
     if (active === 'depth') {
-      metrics.push(['Snow depth', snowWithUnits(cell?.depth)]);
+      metrics.push(['Snow depth', snowWithUnits(valueFor(cell))]);
     } else if (cell && data) {
       const spec = currentHorizonSpec();
       const snowWindow = windowValueFor(cell, 'snowfallByEnd', 'snowfallByDate', spec);
@@ -729,73 +758,97 @@ export function createSnowOverlay({
   }
 
   function updateChart() {
-    const chart = $('snow-chart');
-    if (active === 'depth' || active === 'terrain' || !data) {
-      chart.hidden = true;
-      return;
-    }
-    chart.hidden = false;
-    const cell = cellAt(...activeSamplePoint());
-    const instant = usesHourlyInstant();
-    const daily = isDailyHorizon() && !instant;
-    document.querySelector('.mode-switch').hidden = instant;
+    const forecast = currentWeather();
+    const tracksMap = active === 'total' || active === 'precip';
+    const daily = isDailyHorizon();
     const spec = currentHorizonSpec();
-    const idx = Number($('snow-hour').value);
+    const stepHours = timeMode === 'step' && tracksMap && !daily ? Number($('snow-period').value) : 1;
+    const frames = timelineFrames(forecast, spec, {
+      instantaneous: false, mode: tracksMap ? timeMode : 'window', stepHours,
+    });
+    const requestedFrame = tracksMap ? (timeMode === 'window' ? null : end) : selectedChartFrame;
+    const selectedIndex = frames.indexOf(requestedFrame);
+    const selected = selectedIndex >= 0 ? requestedFrame : null;
+    const idx = Math.max(0, selectedIndex);
     const pageStart = daily ? 0 : Math.floor(idx / 24) * 24;
-    const timestamps = daily ? times : times.slice(pageStart, pageStart + 24);
-    const stepHours = timeMode === 'step' && !instant ? Number($('snow-period').value) : 1;
+    const timestamps = daily ? frames : frames.slice(pageStart, pageStart + 24);
+    const locations = ELEVATIONS.map(({ id }) => forecast?.locations?.find(site => site.resort === resortSlug && site.id === id));
+    const resort = resorts.find(item => item.slug === resortSlug);
+    const onSameGridPoint = locations.every(site => Number.isFinite(site?.gridLatitude) &&
+      site.gridLatitude === locations[0].gridLatitude && site.gridLongitude === locations[0].gridLongitude);
 
     const dateLabel = t => daily ? outlookFmt.format(new Date(t + 'T12:00:00Z')) : timestampFmt.format(t);
     const shortLabel = t => daily ? outlookFmt.format(new Date(t + 'T12:00:00Z')) : shortDayHourFmt.format(t);
-    const values = timestamps.map(t => {
+    const values = timestamps.map(t => locations.map(cell => {
       if (!cell) return null;
-      if (daily) return cell.snowfallByDate.get(t) ?? null;
-      return totalSnow(cell, t, stepHours);
-    });
-    const valid = values.filter(Number.isFinite);
+      return daily ? cell.snowfallByDate.get(t) : totalSnow(cell, t, stepHours);
+    }));
+    const valid = values.flat().filter(Number.isFinite);
     const maximum = valid.length ? Math.max(...valid) : 0;
 
     $('snow-chart-title').textContent = daily ? 'Daily snowfall' : stepHours === 1 ? 'Hourly snowfall' : `${stepHours}h snowfall`;
-    $('snow-chart-max').textContent = valid.length ? `Peak ${snowWithUnits(maximum)}` : 'No snowfall series';
+    $('chart-daily').setAttribute('aria-pressed', String(daily));
+    $('chart-daily').textContent = MAP_MODELS[activeModel].forecastDays ? 'Daily' : 'Daily · GFS';
+    $('chart-hourly').setAttribute('aria-pressed', String(!daily));
+    $('snow-chart-max').textContent = [resort?.name, MAP_MODELS[activeModel].label].filter(Boolean).join(' · ');
+    const periodText = !forecast
+      ? (weatherError ? 'Snowfall forecast unavailable' : 'Loading snowfall…')
+      : !valid.length ? 'Snowfall unavailable at these locations'
+        : selected ? `${tracksMap && timeMode === 'cumulative' ? 'Through ' : ''}${dateLabel(selected)}`
+          : daily ? `Next ${spec.value} full local days` : `Next ${spec.label} total`;
+    const qualifier = weatherError && forecast ? ' · Refresh failed'
+      : onSameGridPoint ? ' · Shared model grid point' : '';
+    $('snow-chart-note').textContent = periodText + qualifier;
     $('snow-chart-start').textContent = timestamps.length ? shortLabel(timestamps[0]) : '';
     $('snow-chart-end').textContent = timestamps.length > 1 ? shortLabel(timestamps.at(-1)) : '';
-
-    const windowCount = timeMode === 'window'
-      ? (daily ? spec.value : Math.min(times.length, spec.value))
-      : 0;
+    $('chart-reset').hidden = !selected;
+    const dates = $('snow-chart-dates');
+    dates.hidden = !daily || !timestamps.length;
+    dates.replaceChildren(...(daily ? timestamps.map(date => {
+      const label = document.createElement('span');
+      label.textContent = String(Number(date.slice(-2)));
+      return label;
+    }) : []));
+    renderElevationBands(locations, forecast, selected, daily, stepHours);
 
     const bars = $('snow-bars');
-    bars.style.gap = timestamps.length > 30 ? '1px' : '2px';
+    bars.hidden = !timestamps.length;
     bars.replaceChildren(...timestamps.map((t, i) => {
       const globalIdx = pageStart + i;
-      const value = values[i];
-      const label = `${dateLabel(t)} · ${Number.isFinite(value) ? snowWithUnits(value) : 'No data'}`;
+      const amounts = values[i].map((value, j) => `${ELEVATIONS[j].label} ${Number.isFinite(value) ? snowWithUnits(value) : 'unavailable'}`);
+      const label = `${dateLabel(t)} · ${amounts.join(' · ')}`;
       const bar = document.createElement('button');
-      const fill = document.createElement('span');
       bar.type = 'button';
       bar.title = label;
       bar.setAttribute('aria-label', label);
-
-      const isSelected = (instant || timeMode !== 'window') && globalIdx === idx;
-      const inWindow = !instant && (timeMode === 'window'
-        ? globalIdx < windowCount
-        : timeMode === 'cumulative' && globalIdx <= idx);
-      bar.classList.toggle('in-window', inWindow);
-      bar.setAttribute('aria-pressed', String(isSelected));
-
-      if (Number.isFinite(value)) fill.style.height = Math.max(3, maximum ? value / maximum * 100 : 0) + '%';
-      else fill.className = 'missing';
-      bar.append(fill);
+      bar.setAttribute('aria-pressed', String(t === selected));
+      values[i].forEach((value, j) => {
+        const fill = document.createElement('span');
+        fill.className = ELEVATIONS[j].id;
+        if (Number.isFinite(value)) fill.style.height = Math.max(3, maximum ? value / maximum * 100 : 0) + '%';
+        else fill.classList.add('missing');
+        bar.append(fill);
+      });
 
       bar.addEventListener('click', () => {
-        if (!instant && timeMode === 'window') timeMode = 'cumulative';
-        $('snow-hour').value = String(globalIdx);
-        syncViewAfterControl(false);
+        if (tracksMap) {
+          if (timeMode === 'window') {
+            timeMode = 'step';
+            $('snow-period').value = '1';
+            syncTimeline();
+          }
+          $('snow-hour').value = String(globalIdx);
+          syncViewAfterControl(false);
+        } else {
+          selectedChartFrame = selected === t ? null : t;
+          updateChart();
+        }
         bars.children[i]?.focus({ preventScroll: true });
       });
       return bar;
     }));
 
+    document.querySelector('.map-time-controls').hidden = !tracksMap;
     document.querySelectorAll('.mode-switch [data-mode]').forEach(btn => {
       btn.setAttribute('aria-pressed', String(btn.dataset.mode === timeMode));
     });
@@ -872,7 +925,7 @@ export function createSnowOverlay({
       status.textContent = 'Terrain base view · Select an overlay above for live snow or weather data.';
       return;
     }
-    if (active === 'depth') {
+    if (active === 'depth' && !projectedDepth()) {
       const link = document.createElement('a');
       link.href = 'https://www.nohrsc.noaa.gov/nsa/';
       link.target = '_blank';
@@ -881,7 +934,7 @@ export function createSnowOverlay({
       status.append(link, document.createElement('br'), text);
       return;
     }
-    const meta = MAP_MODELS[activeModel] || MAP_MODELS[FORECAST_MODEL];
+    const meta = MAP_MODELS[projectedDepth() ? OUTLOOK_MODEL : activeModel];
     const om = document.createElement('a');
     om.href = 'https://open-meteo.com/en/docs/gfs-api';
     om.target = '_blank';
@@ -895,38 +948,48 @@ export function createSnowOverlay({
     status.append(om, ' via Open-Meteo (', cc, ')', document.createElement('br'), text);
   }
 
+  function readLayer(key, load) {
+    const cached = cache.get(key);
+    if (cached && Date.now() - cached.retrievedAt <= CACHE_TTL_MS) return Promise.resolve(cached);
+    if (!inFlight.has(key)) {
+      inFlight.set(key, load().then(result => {
+        cache.set(key, result);
+        return result;
+      }).finally(() => inFlight.delete(key)));
+    }
+    return inFlight.get(key);
+  }
+
+  function displaySource() {
+    if (projectedDepth()) {
+      const at = depthValidAt();
+      const hasDepth = data.cells.some(cell => Number.isFinite(cell.depthByTime.get(at)));
+      sourceLine(`${hasDepth ? 'Valid' : 'Depth unavailable for'} ${timestampFmt.format(at)} · Retrieved ${timestampFmt.format(data.retrievedAt)} · Coarse model grid`);
+    } else if (active === 'depth') {
+      const age = Date.now() - data.validAt;
+      const suffix = age > 48 * HOUR ? ' · Older analysis' : data.partial ? ' · Partial coverage' : '';
+      sourceLine(`Valid ${timestampFmt.format(data.validAt)}${suffix}`);
+    } else {
+      sourceLine(`Retrieved ${timestampFmt.format(data.retrievedAt)} · Model samples at requested elevations`);
+    }
+  }
+
   async function loadLayer(resetSlider = true) {
     const ticket = ++requestId;
     ensureValidHorizon();
     document.querySelectorAll('#model-tabs [data-model]').forEach(btn => {
       btn.setAttribute('aria-pressed', String(btn.dataset.model === activeModel));
     });
-
-    if (active === 'terrain') {
-      data = null;
-      rasterOverlay = null;
-      scale = null;
-      sourceLine('');
-      syncTimeline(true);
-      updateUI();
-      redraw();
-      return;
-    }
-
-    const cacheKey = active === 'depth' ? 'depth' : `model:${activeModel}`;
-    const cached = cache.get(cacheKey);
-    if (cached && Date.now() - cached.retrievedAt <= CACHE_TTL_MS) {
-      data = cached;
-      if (active === 'depth') {
-        const age = Date.now() - data.validAt;
-        const suffix = age > 48 * HOUR ? ' · Older analysis' : data.partial ? ' · Partial coverage' : '';
-        sourceLine(`Valid ${timestampFmt.format(data.validAt)}${suffix}`);
-      } else {
-        sourceLine(`Retrieved ${timestampFmt.format(data.retrievedAt)} · Elevation-adjusted model samples`);
-      }
-      syncViewAfterControl(resetSlider);
-      return;
-    }
+    const model = activeModel;
+    weatherError = false;
+    const weather = readLayer(weatherKey(), () => fetchMapForecast(model, bounds, elevationAt, timeZone, resortPoints));
+    weather.then(() => {
+      if (ticket === requestId && !forecastLayerActive()) updateChart();
+    }, () => {
+      if (ticket !== requestId) return;
+      weatherError = true;
+      updateChart();
+    });
 
     data = null;
     rasterOverlay = null;
@@ -935,21 +998,22 @@ export function createSnowOverlay({
     syncTimeline(true);
     updateUI();
     redraw();
+    if (active === 'terrain') return;
 
     try {
       const fetched = active === 'depth'
-        ? await fetchSnowDepth(bounds)
-        : await fetchMapForecast(activeModel, bounds, elevationAt, timeZone);
+        ? await (projectedDepth()
+          ? readLayer('projected-depth', () => fetchProjectedDepth(bounds))
+          : readLayer('depth', () => fetchSnowDepth(bounds)))
+        : await weather;
       if (ticket !== requestId) return;
-      cache.set(cacheKey, fetched);
       data = fetched;
-      if (active === 'depth') {
-        const age = Date.now() - data.validAt;
-        const suffix = age > 48 * HOUR ? ' · Older analysis' : data.partial ? ' · Partial coverage' : '';
-        sourceLine(`Valid ${timestampFmt.format(data.validAt)}${suffix}`);
-      } else {
-        sourceLine(`Retrieved ${timestampFmt.format(data.retrievedAt)} · Elevation-adjusted model samples`);
+      if (projectedDepth()) {
+        data.validTimes.forEach((time, index) => {
+          $depthDay.options[index + 1].textContent = `Day ${index + 1} · ${dayFmt.format(time)}`;
+        });
       }
+      displaySource();
       syncViewAfterControl(resetSlider);
     } catch (error) {
       if (ticket !== requestId) return;
@@ -1087,7 +1151,7 @@ export function createSnowOverlay({
     if (rasterOverlay) {
       ctx.save();
       if (rasterOverlay.clip) ctx.clip(rasterOverlay.clip);
-      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingEnabled = !projectedDepth();
       ctx.imageSmoothingQuality = 'high';
       ctx.globalAlpha = satOn ? 0.52 : 0.78;
       ctx.drawImage(rasterOverlay.image, ...rasterOverlay.rect);
@@ -1177,6 +1241,10 @@ export function createSnowOverlay({
     if ($('compare-panel').open) refreshComparison(false);
   }
 
+  function selectedForecastLocation() {
+    return point && data?.locations?.find(cell => cell.lon === point[0] && cell.lat === point[1]);
+  }
+
   // Event wiring
   document.querySelectorAll('[data-snow]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1190,14 +1258,47 @@ export function createSnowOverlay({
 
   document.querySelectorAll('#model-tabs [data-model]').forEach(btn => {
     btn.addEventListener('click', () => {
-      if (btn.dataset.model === activeModel && data) return;
+      if (btn.dataset.model === activeModel && !weatherError) return;
       activeModel = btn.dataset.model;
-      if (!forecastLayerActive()) active = 'total';
-      document.querySelectorAll('[data-snow]').forEach(b => {
-        b.setAttribute('aria-pressed', String(b.dataset.snow === active));
-      });
+      activeHorizon = MAP_MODELS[activeModel].horizons.at(-1).id;
+      selectedChartFrame = null;
+      timeMode = 'window';
       loadLayer(true);
     });
+  });
+
+  $('chart-daily').addEventListener('click', () => {
+    if (isDailyHorizon()) return;
+    const model = MAP_MODELS[activeModel].forecastDays ? activeModel : OUTLOOK_MODEL;
+    activeHorizon = MAP_MODELS[model].horizons.at(-1).id;
+    selectedChartFrame = null;
+    timeMode = 'window';
+    if (model !== activeModel || weatherError) {
+      activeModel = model;
+      loadLayer(true);
+    } else syncViewAfterControl(true);
+  });
+  $('chart-hourly').addEventListener('click', () => {
+    activeHorizon = '24h';
+    selectedChartFrame = null;
+    timeMode = 'window';
+    if (weatherError) loadLayer(true);
+    else syncViewAfterControl(true);
+  });
+  $('chart-reset').addEventListener('click', () => {
+    selectedChartFrame = null;
+    timeMode = 'window';
+    syncViewAfterControl(true);
+    $(isDailyHorizon() ? 'chart-daily' : 'chart-hourly').focus({ preventScroll: true });
+  });
+  $depthDay.addEventListener('change', () => {
+    const wasProjected = projectedDepth();
+    depthDay = Number($depthDay.value);
+    if (projectedDepth() !== wasProjected || (!data && !inFlight.has('projected-depth'))) loadLayer(true);
+    else if (data) {
+      displaySource();
+      syncViewAfterControl(false);
+    }
   });
 
   document.querySelectorAll('.mode-switch [data-mode]').forEach(btn => {
@@ -1222,7 +1323,6 @@ export function createSnowOverlay({
   $('snow-prev').addEventListener('click', () => { $('snow-hour').stepDown(); syncViewAfterControl(false); });
   $('snow-next').addEventListener('click', () => { $('snow-hour').stepUp(); syncViewAfterControl(false); });
 
-  $('back-to-snow').addEventListener('click', () => setLayer('total'));
   $('spot-reset').addEventListener('click', () => {
     point = null;
     resetPoint();
@@ -1269,6 +1369,11 @@ export function createSnowOverlay({
     cellLabels,
     inspect(lon, lat) { selectPoint(lon, lat, false); },
     inspectResort(lon, lat, name) { selectPoint(lon, lat, true, name); },
+    focusResort(slug) {
+      resortSlug = slug;
+      selectedChartFrame = null;
+      updateChart();
+    },
     clearPoint() {
       point = null;
       updateUI();
@@ -1278,6 +1383,7 @@ export function createSnowOverlay({
     active: () => active,
     model: () => activeModel,
     horizon: () => activeHorizon,
+    depthDay: () => active === 'depth' ? depthDay : 0,
     daily: () => isDailyHorizon(),
     refreshUnits() {
       updateUI();

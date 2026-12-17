@@ -2,6 +2,7 @@ const DEPTH_URL = 'https://mapservices.weather.noaa.gov/raster/rest/services/sno
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 export const FORECAST_MODEL = 'ncep_rrfs_conus';
 export const OUTLOOK_MODEL = 'gfs_global';
+export const DEPTH_FORECAST_DAYS = 14;
 export const DAY = 86_400_000;
 export const RESORT_TIME_ZONE = 'America/Los_Angeles';
 export const HOUR = 3_600_000;
@@ -196,11 +197,11 @@ export async function fetchSnowDepth(bounds) {
 }
 
 // Each display tile represents a single terrain sample at its center.
-export function forecastGrid(bounds, elevationAt) {
+export function forecastGrid(bounds, elevationAt, spacingM = 2000) {
   const [west, south, east, north] = bounds;
   const lonScale = 111_320 * Math.cos((north + south) / 2 * Math.PI / 180);
-  const columns = Math.ceil((east - west) * lonScale / 2000);
-  const rows = Math.ceil((north - south) * 111_000 / 2000);
+  const columns = Math.ceil((east - west) * lonScale / spacingM);
+  const rows = Math.ceil((north - south) * 111_000 / spacingM);
   const dx = (east - west) / columns;
   const dy = (north - south) / rows;
   const cells = Array.from({ length: rows * columns }, (_, index) => {
@@ -233,10 +234,48 @@ async function requestForecast(cells, parameters) {
   return data;
 }
 
-function matchesSample(row, cell, maxOffset) {
-  return row?.elevation === cell.elevation &&
-    Number.isFinite(row.latitude) && Number.isFinite(row.longitude) &&
+function matchesGridPoint(row, cell, maxOffset) {
+  return Number.isFinite(row?.latitude) && Number.isFinite(row?.longitude) &&
     Math.abs(row.latitude - cell.lat) <= maxOffset && Math.abs(row.longitude - cell.lon) <= maxOffset;
+}
+
+function matchesSample(row, cell, maxOffset) {
+  return row?.elevation === cell.elevation && matchesGridPoint(row, cell, maxOffset);
+}
+
+export async function fetchProjectedDepth(bounds) {
+  const cells = forecastGrid(bounds, () => 0, 8_000);
+  const rows = await requestForecast(cells.map(cell => ({ ...cell, elevation: 'nan' })), {
+    models: OUTLOOK_MODEL,
+    hourly: 'snow_depth',
+    forecast_hours: String(DEPTH_FORECAST_DAYS * 24 + 1),
+    timeformat: 'unixtime',
+    timezone: 'GMT',
+    cell_selection: 'nearest',
+  });
+  const retrievedAt = Date.now();
+  const firstHour = rows.find(row => row?.hourly_units?.time === 'unixtime' &&
+    row.hourly_units.snow_depth === 'm' && Number.isFinite(row.hourly?.time?.[0]))?.hourly.time[0];
+  if (!Number.isFinite(firstHour)) throw new Error('NOAA GFS snow depth times are unavailable');
+  const validTimes = Array.from({ length: DEPTH_FORECAST_DAYS }, (_, i) => firstHour * 1000 + (i + 1) * DAY);
+  const wanted = new Set(validTimes);
+  rows.forEach((row, index) => {
+    const cell = cells[index];
+    cell.depthByTime = new Map();
+    if (row?.hourly_units?.time !== 'unixtime' || row.hourly_units.snow_depth !== 'm' ||
+        !matchesGridPoint(row, cell, MAP_MODELS[OUTLOOK_MODEL].maxOffset)) return;
+    cell.gridLatitude = row.latitude;
+    cell.gridLongitude = row.longitude;
+    cell.elevation = row.elevation;
+    row.hourly?.time?.forEach((second, i) => {
+      const depth = row.hourly.snow_depth?.[i];
+      if (Number.isFinite(second) && wanted.has(second * 1000) && Number.isFinite(depth) && depth >= 0) {
+        cell.depthByTime.set(second * 1000, depth);
+      }
+    });
+  });
+  if (!cells.some(cell => cell.depthByTime.size)) throw new Error('NOAA GFS snow depth is unavailable');
+  return { cells, grid: cells.grid, validTimes, retrievedAt, provider: 'Open-Meteo', model: OUTLOOK_MODEL, units: 'm' };
 }
 
 function timeWithOffsetMs(value, offsetSeconds) {
@@ -363,9 +402,17 @@ function parseDailyVariables(row, cell, dates) {
   }
 }
 
-export async function fetchNewSnow(bounds, elevationAt) {
+function locationSamples(points) {
+  return points.map(point => ({
+    ...point, lat: point.latitude, lon: point.longitude, elevation: Math.round(point.elevation_m),
+  }));
+}
+
+export async function fetchNewSnow(bounds, elevationAt, points = []) {
   const cells = forecastGrid(bounds, elevationAt);
-  const data = await requestForecast(cells, {
+  const locations = locationSamples(points);
+  const samples = [...cells, ...locations];
+  const data = await requestForecast(samples, {
     models: FORECAST_MODEL,
     hourly: HOURLY_FIELDS,
     forecast_hours: '73',
@@ -378,7 +425,7 @@ export async function fetchNewSnow(bounds, elevationAt) {
   const retrievedAt = Date.now();
   const endTimes = new Set();
   data.forEach((row, index) => {
-    const cell = cells[index];
+    const cell = samples[index];
     initCellMaps(cell);
     // Avoid associating the wrong terrain elevation or grid region with a sample.
     if (row?.hourly_units?.snowfall !== 'cm' || row.hourly_units.time !== 'unixtime' ||
@@ -390,17 +437,19 @@ export async function fetchNewSnow(bounds, elevationAt) {
   if (!endTimes.size) throw new Error('RRFS hourly forecast is unavailable');
   return {
     provider: 'Open-Meteo', model: FORECAST_MODEL, initializedAt: null, units: 'm',
-    grid: cells.grid, cells, endTimes: [...endTimes].sort((a, b) => a - b), dates: [], retrievedAt,
+    grid: cells.grid, cells, locations, endTimes: [...endTimes].sort((a, b) => a - b), dates: [], retrievedAt,
   };
 }
 
-export async function fetchSnowOutlook(bounds, elevationAt, modelId = OUTLOOK_MODEL, timeZone = RESORT_TIME_ZONE) {
+export async function fetchSnowOutlook(bounds, elevationAt, modelId = OUTLOOK_MODEL, timeZone = RESORT_TIME_ZONE, points = []) {
   if (!Object.hasOwn(MAP_MODELS, modelId)) throw new Error('Unsupported forecast model');
   const modelMeta = MAP_MODELS[modelId];
   const forecastDays = modelMeta.forecastDays || 15;
   const maxOffset = modelMeta.maxOffset || .25;
   const cells = forecastGrid(bounds, elevationAt);
-  const data = await requestForecast(cells, {
+  const locations = locationSamples(points);
+  const samples = [...cells, ...locations];
+  const data = await requestForecast(samples, {
     models: modelId,
     hourly: HOURLY_FIELDS,
     daily: DAILY_FIELDS,
@@ -419,7 +468,7 @@ export async function fetchSnowOutlook(bounds, elevationAt, modelId = OUTLOOK_MO
   const endTimes = new Set();
 
   data.forEach((row, index) => {
-    const cell = cells[index];
+    const cell = samples[index];
     initCellMaps(cell);
     if (row?.timezone !== timeZone || !matchesSample(row, cell, maxOffset)) return;
     cell.gridLatitude = row.latitude;
@@ -427,18 +476,18 @@ export async function fetchSnowOutlook(bounds, elevationAt, modelId = OUTLOOK_MO
     parseDailyVariables(row, cell, dates);
     parseHourlyVariables(row, cell, retrievedAt, endTimes);
   });
-  if (!endTimes.size && !cells.some(cell => cell.snowfallByDate.size || cell.precipByDate.size)) {
+  if (!endTimes.size && !samples.some(cell => cell.snowfallByDate.size || cell.precipByDate.size)) {
     throw new Error(`${modelMeta.label} forecast is unavailable`);
   }
   return {
     provider: 'Open-Meteo', model: modelId, initializedAt: null, units: 'm',
-    grid: cells.grid, cells, dates, endTimes: [...endTimes].sort((a, b) => a - b), retrievedAt, timeZone,
+    grid: cells.grid, cells, locations, dates, endTimes: [...endTimes].sort((a, b) => a - b), retrievedAt, timeZone,
   };
 }
 
-export async function fetchMapForecast(modelId, bounds, elevationAt, timeZone = RESORT_TIME_ZONE) {
-  if (modelId === FORECAST_MODEL) return fetchNewSnow(bounds, elevationAt);
-  return fetchSnowOutlook(bounds, elevationAt, modelId, timeZone);
+export async function fetchMapForecast(modelId, bounds, elevationAt, timeZone = RESORT_TIME_ZONE, points = []) {
+  if (modelId === FORECAST_MODEL) return fetchNewSnow(bounds, elevationAt, points);
+  return fetchSnowOutlook(bounds, elevationAt, modelId, timeZone, points);
 }
 
 export async function fetchSpotComparison(lon, lat, elevationM, timeZone = RESORT_TIME_ZONE) {

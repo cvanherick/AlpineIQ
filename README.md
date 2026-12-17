@@ -4,17 +4,14 @@ AlpineIQ is an open mountain-weather forecasting and ski-intelligence project. I
 
 ## Snowfall map & terrain atlas
 
-The snow map covers Palisades Tahoe and Alpine Meadows together, Sierra-at-Tahoe, Mammoth Mountain, Mt. Bachelor, and a shared Wasatch map for Brighton, Solitude, Deer Valley, Alta, and Snowbird. Use 2D or 3D terrain to see hourly and daily snowfall, NOAA snowpack depth, or the other weather layers. The named forecast models cover up to 14 days, depending on the model. The **Snowfall Forecast** tab compares the same resorts at sourced points across elevations. [Terrain and snow data](docs/TERRAIN.md)
+The 2D and 3D map shows the daily or hourly snowfall chart beside the terrain. The chart uses named base, mid-mountain, and upper-mountain locations at Palisades Tahoe, Sierra-at-Tahoe, Mammoth Mountain, Mt. Bachelor, and five Utah resorts on one Wasatch map. Alpine Meadows is part of the Palisades terrain. Switch between new snowfall, current NOAA snow depth, and GFS depth forecasts through day 14. [Terrain and snow data](docs/TERRAIN.md)
 
 ## Current state
 
-- Palisades Tahoe is the only forecast-enabled resort.
-- The API requests NOAA GFS Global and ECMWF IFS 0.25° independently through Open-Meteo.
-- Base, Palisades Tahoe SNOTEL, and Granite Chief forecast points carry separate coordinates and elevations; the SNOTEL point is a proxy and the point estimates are not validated at trail scale.
-- The UI compares daily snowfall and weather variables, shows source/retrieval/cache state, and supports metric and imperial display.
-- Forecast responses are archived prospectively in local SQLite. The archive starts accumulating when AlpineIQ is run; it is not a historical forecast dataset.
+- The FastAPI service supports separate named GFS, ECMWF, NBM, and RRFS forecasts through Open-Meteo for nine resort entries.
+- Point forecasts carry their requested coordinates and elevations. The Palisades mid-mountain point uses a SNOTEL location as a proxy.
+- The local API appends raw forecast responses to SQLite as requests are served.
 - No custom model has been trained, and no forecast accuracy or backtest claim is available.
-- The 12-resort registry includes dated official season-status links and published elevation facts. Palisades is the only forecast-enabled resort; other forecast points remain unavailable until their coordinates and elevation provenance are verified.
 
 ## Run locally
 
@@ -31,7 +28,7 @@ Open http://127.0.0.1:8000. Forecast calls require an internet connection but no
 
 ## GitHub Pages
 
-The static frontend is available at [https://cvanherick.github.io/AlpineIQ/](https://cvanherick.github.io/AlpineIQ/) after a push to `main`. The GitHub Actions workflow regenerates the resort registry. Branch-based Pages serves the static frontend through the root redirect and uses the checked-in registry. After updating the Python registry, run `python3 scripts/export_static_registry.py` and commit the refreshed JSON. The Weather page requests named models directly from Open-Meteo. Static hosting has no server-side archive; run the FastAPI app locally for SQLite forecast history.
+GitHub Pages publishes the atlas from `main`. Regenerate the checked-in data with `python3 scripts/export_static_registry.py` after changing the Python registry. The atlas requests named models directly from Open-Meteo. Run the FastAPI app locally for the SQLite archive. [Live AlpineIQ](https://cvanherick.github.io/AlpineIQ/)
 
 ## API
 
@@ -63,7 +60,7 @@ The provider performs elevation-aware statistical downscaling. AlpineIQ does not
 ```sh
 python -m pip install -r backend/requirements-dev.txt
 python -m unittest discover -s tests -v
-node --check frontend/app.js
+npm run test:frontend
 ```
 
 These checks use a mocked Open-Meteo response for endpoint/archive/cache integration and do not claim live-provider availability.

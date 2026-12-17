@@ -1,6 +1,6 @@
 # Snow map and terrain atlas
 
-The 2D and 3D Snow Map covers Palisades Tahoe, including Olympic Valley and Alpine Meadows, Sierra-at-Tahoe, Mammoth Mountain, Mt. Bachelor, and the Salt Lake City area. The Utah map has one continuous grid across Brighton, Solitude, Deer Valley, Alta, and Snowbird. **Focus resort** centers the view and selects the base-area forecast tile. The **Snowfall Forecast** tab opens the corresponding resort's point forecasts. Ski trails and lift lines are available under Layers → Base terrain.
+The 2D and 3D Snow Map covers Palisades Tahoe, including Olympic Valley and Alpine Meadows, Sierra-at-Tahoe, Mammoth Mountain, Mt. Bachelor, and the Salt Lake City area. The Utah map has one continuous grid across Brighton, Solitude, Deer Valley, Alta, and Snowbird. **Focus resort** centers the map and updates the snowfall chart to the selected resort's points. Lifts are visible by default. Lift and ski trail visibility can be set independently under Layers → Base terrain.
 
 The cursor readout and spot inspector sample the USGS elevation grid and matching forecast tile at the pointer or tapped coordinate. Switch between `Relief`, `Slope` (degrees), and `Aspect` shading underneath any weather overlay. Contours use a 20 m interval with darker lines every 100 m.
 
@@ -26,13 +26,13 @@ Run `python3 scripts/build_terrain.py <elevation.tif> <osm-map.json> <mountain>`
 
 ## Snow and weather overlays
 
-**Total snowfall & forecast overlays** query named Open-Meteo models for elevation-adjusted samples spaced at most 2 km apart. RRFS covers 72 hours, NBM covers ten complete days, and GFS and ECMWF cover fourteen complete days. Display spacing describes the sampling grid. Trail-scale forecast accuracy has not been validated. AlpineIQ converts snowfall depth to metres and adds complete hourly intervals or local calendar days. The atlas uses Mountain Time in Utah and Pacific Time elsewhere. Water-equivalent precipitation includes all phases. [Open-Meteo GFS, NBM, and RRFS documentation](https://open-meteo.com/en/docs/gfs-api)
+**Total snowfall and weather overlays** query named Open-Meteo models at map samples spaced at most 2 km apart. The three labeled chart series use separate requests within the same batch at the registry's base, mid-mountain, and upper-mountain coordinates and elevations. Shared native model cells may return identical snowfall across those sites. RRFS covers 72 hours, NBM covers ten complete days, and GFS and ECMWF cover fourteen complete days. AlpineIQ converts snowfall to meters and adds complete hourly intervals or complete local calendar days. The atlas uses Mountain Time in Utah and Pacific Time elsewhere. [Open-Meteo GFS, NBM, and RRFS documentation](https://open-meteo.com/en/docs/gfs-api)
 
 **0°C freezing level** compares each cell's provider `freezing_level_height` (m AMSL) against the local USGS elevation grid. This layer marks where the terrain crosses the modeled 0°C altitude.
 
 **Temperature, wind & gusts, and cloud cover** render smooth color rasters across valid sample cells using the active hourly model step, with wind arrows indicating downwind direction from meteorological `wind_direction_10m`.
 
-**Snow depth** reads numeric cells from the latest [NOAA National Snow Analysis](https://www.nohrsc.noaa.gov/nsa/) (`NOHRSC_Snow_Analysis`) at its reported valid time (~1 km modeled analysis assimilating observations). Missing cells remain uncolored.
+**Snow depth** opens on the latest NOAA National Snow Analysis at its reported valid time. The depth selector also offers fourteen GFS snapshots, sampled at 24-hour increments from the provider's first forecast hour. Those snapshots use the GFS physical `snow_depth` field in meters, with nearest-cell selection and elevation downscaling disabled. The map samples those coarse model cells at up to 8 km spacing and preserves missing values. [NOAA National Snow Analysis](https://www.nohrsc.noaa.gov/nsa/) · [Open-Meteo GFS API](https://open-meteo.com/en/docs/gfs-api)
 
 **Live stackable overlays** include [NOAA MRMS composite radar base reflectivity](https://mapservices.weather.noaa.gov/eventdriven/rest/services/radar/radar_base_reflectivity/MapServer) (`layers=show:3`), recent [NOAA-20 VIIRS true-color imagery from NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/gis-usage/) (falling back up to two previous UTC days when missing), and OpenStreetMap cliffs and bare-rock outlines (`rock.json`, ODbL 1.0). All overlays drape onto both the 2D canvas and the 1.25× vertically exaggerated 3D WebGL terrain mesh. Open-Meteo forecast data is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and limited to [non-commercial use](https://open-meteo.com/en/terms) on the free tier.
 
@@ -40,6 +40,7 @@ Run `python3 scripts/build_terrain.py <elevation.tif> <osm-map.json> <mountain>`
 ## Reading the forecast controls
 
 - Hourly charts show up to 24 intervals at a time. The bars and timeline share the same timestamps and obey the selected forecast horizon. When a source skips an hour or day, its value and any total that requires it stay unavailable.
+- Selecting a bar on the total snowfall layer updates both the map and the three elevation amounts to that interval. **Show total** restores the full selected forecast window.
 - The NBM ten-day option includes the next ten full local calendar dates. GFS and ECMWF include fourteen full dates. Native model output beyond the short range may arrive in coarser time steps, which Open-Meteo can interpolate.
 - Precipitation represents the water equivalent of all precipitation, including snow. The 0°C elevation is a model field. It can be unavailable and does not identify the snow line or precipitation phase on its own.
 - Snow depth, forecast snowfall, and precipitation colors adapt to the selected resort area and period. Read the amounts in each legend before comparing colors across maps or times. Radar status displays retrieval time when echoes are visible. An empty radar image can also reflect gaps in coverage.
