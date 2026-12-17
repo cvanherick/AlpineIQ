@@ -4,12 +4,15 @@ import {
   elevationBandCells,
   fetchMapForecast,
   fetchNewSnow,
+  fetchPointSnowfall,
   fetchProjectedDepth,
   fetchSnowDepth,
   fetchSnowOutlook,
   fetchSpotComparison,
   FORECAST_MODEL,
+  forecastGrid,
   HOUR,
+  TERRAIN_MODEL,
   snowLiquidRatio,
   totalDailySnow,
   totalSnow,
@@ -79,6 +82,47 @@ test('named forecast points have their own values and stay separate from map cel
   assert.equal(forecast.cells.length, 1);
   assert.deepEqual(forecast.locations.map(site => site.id), ['base', 'mid', 'summit']);
   assert.deepEqual(forecast.locations.map(site => totalSnow(site, start + HOUR, 1)), [.02, null, .04]);
+});
+
+test('resort sampling is denser for the regional models and the Wasatch fits one batch', () => {
+  const small = [-120.29, 39.125, -120.216, 39.21];
+  const wide = [-111.682, 40.538, -111.418, 40.686];
+  const elevation = () => 2400;
+  assert.ok(forecastGrid(small, elevation, 1250, 120).length > forecastGrid(small, elevation).length);
+  const cells = forecastGrid(wide, elevation, 1250, 120);
+  assert.ok(cells.length <= 120);
+  assert.equal(cells.length, cells.grid.columns * cells.grid.rows);
+  assert.equal(cells[0].bounds[0], wide[0]);
+  assert.equal(cells.at(-1).bounds[3], wide[3]);
+});
+
+test('a tapped slope requests only snowfall for the selected coordinates and elevation', async t => {
+  const retrievedAt = Date.UTC(2026, 11, 17, 4);
+  t.mock.method(Date, 'now', () => retrievedAt);
+  t.mock.method(globalThis, 'fetch', async url => {
+    const params = new URL(url).searchParams;
+    assert.equal(params.get('models'), TERRAIN_MODEL);
+    assert.equal(params.get('latitude'), '39.16673');
+    assert.equal(params.get('longitude'), '-120.24175');
+    assert.equal(params.get('elevation'), '2468');
+    assert.equal(params.get('cell_selection'), 'nearest');
+    assert.equal(params.get('hourly'), 'snowfall');
+    assert.equal(params.get('daily'), 'snowfall_sum');
+    return Response.json({
+      latitude: 39.169,
+      longitude: -120.248,
+      elevation: 2468,
+      timezone: 'America/Los_Angeles',
+      daily_units: { time: 'iso8601', snowfall_sum: 'cm' },
+      daily: { time: ['2026-12-17', '2026-12-18', '2026-12-19'], snowfall_sum: [8, null, 0] },
+    });
+  });
+  const forecast = await fetchPointSnowfall(TERRAIN_MODEL, -120.24175, 39.16673, 2468.1);
+  assert.equal(forecast.retrievedAt, retrievedAt);
+  assert.equal(forecast.cell.gridLongitude, -120.248);
+  assert.equal(forecast.cell.snowfallByDate.get('2026-12-17'), .08);
+  assert.equal(forecast.cell.snowfallByDate.has('2026-12-18'), false);
+  assert.equal(forecast.cell.snowfallByDate.get('2026-12-19'), 0);
 });
 
 test('GFS projected depth keeps physical depth and missing days distinct through day 14', async t => {
@@ -157,14 +201,15 @@ test('two-week GFS outlook uses complete Pacific calendar days and preserves mis
 
 test('the snow scale uses only valid cells over the resort', () => {
   const cells = [
-    { bounds: [0, 0, 1, 1], depth: 0 },
-    { bounds: [0, 0, 1, 1], depth: null },
-    { bounds: [0, 0, 1, 1], depth: .3 },
-    { bounds: [0, 0, 1, 1], depth: .55 },
-    { bounds: [2, 2, 3, 3], depth: 2 },
+    { bounds: [0, 0, 1, 1], depth: 0, gridLatitude: 39, gridLongitude: -120 },
+    { bounds: [0, 0, 1, 1], depth: null, gridLatitude: 37, gridLongitude: -120 },
+    { bounds: [0, 0, 1, 1], depth: .3, gridLatitude: 39, gridLongitude: -120 },
+    { bounds: [0, 0, 1, 1], depth: .55, gridLatitude: 40, gridLongitude: -120 },
+    { bounds: [2, 2, 3, 3], depth: 2, gridLatitude: 41, gridLongitude: -120 },
   ];
   const scale = buildSnowScale(cells, cell => cell.depth, [0, 0, 1, 1]);
   assert.deepEqual(scale.range, [0, .55]);
+  assert.equal(scale.sourceCount, 2);
   assert.notEqual(scale.color(0), scale.color(.55));
   assert.equal(scale.color(.55), scale.color(2));
   assert.deepEqual(buildSnowScale(cells.slice(0, 2), cell => cell.depth, [0, 0, 1, 1]).range, [0, 0]);

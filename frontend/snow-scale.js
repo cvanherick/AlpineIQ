@@ -6,9 +6,18 @@ export function overlaps(a, b) {
 }
 
 export function buildSnowScale(cells, valueAt, resortBounds) {
-  const values = cells.filter(cell => overlaps(cell.bounds, resortBounds))
-    .map(valueAt).filter(Number.isFinite);
-  if (!values.length) return { range: null, grades: [], color: () => ZERO_COLOR };
+  const sourcePoints = new Set();
+  const values = [];
+  for (const cell of cells) {
+    if (!overlaps(cell.bounds, resortBounds)) continue;
+    const value = valueAt(cell);
+    if (!Number.isFinite(value)) continue;
+    values.push(value);
+    if (Number.isFinite(cell.gridLatitude) && Number.isFinite(cell.gridLongitude)) {
+      sourcePoints.add(`${cell.gridLatitude},${cell.gridLongitude}`);
+    }
+  }
+  if (!values.length) return { range: null, sourceCount: 0, grades: [], color: () => ZERO_COLOR };
   const range = [Math.min(...values), Math.max(...values)];
   const positive = values.filter(value => value > 0);
   const grades = range[0] === 0 ? [{ from: 0, color: ZERO_COLOR }] : [];
@@ -24,7 +33,7 @@ export function buildSnowScale(cells, valueAt, resortBounds) {
     }
   }
   return {
-    range, grades,
+    range, grades, sourceCount: sourcePoints.size,
     color(value) {
       if (value === 0) return ZERO_COLOR;
       return grades.findLast(grade => grade.from > 0 && value >= grade.from)?.color ??

@@ -320,6 +320,11 @@ aside {
 }
 .chart-head h1 { margin: 0; font-size: 17px; line-height: 1.2; color: var(--slate); }
 .muted { color: var(--muted); font-size: 11px; }
+.forecast-range { display: flex; gap: 5px; margin: 6px 0; }
+.forecast-range button { flex: 1; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; font-size: 11px; white-space: nowrap; }
+.forecast-range button[aria-pressed=true] { background: var(--pine-soft); border-color: #9ab8aa; color: var(--pine); }
+.forecast-range span { color: var(--muted); font-weight: 500; }
+#snow-grid-note { font-size: 9px; }
 .chart-caption { min-height: 16px; display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
 .chart-caption p { margin: 0; }
 #chart-reset { color: var(--pine); padding: 0; font-size: 11px; text-decoration: underline; white-space: nowrap; }
@@ -754,4 +759,11 @@ aside footer a { font-weight: 600; color: var(--pine); }
   .site-nav a { font-size: 11px; white-space: nowrap; }
   #units { padding-inline: 6px; font-size: 9.5px; white-space: nowrap; }
   #hero-total, #depth-hero { font-size: clamp(26px, 8vw, 37px); }
+  #viewer { height: 38dvh; }
+  #snow-bars { height: 70px; }
+}
+@media (max-width: 360px) {
+  aside { padding-top: 10px; }
+  #snow-chart { padding: 10px; }
+  #snow-bars { height: 64px; }
 }

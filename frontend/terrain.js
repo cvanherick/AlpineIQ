@@ -146,10 +146,11 @@ function init([meta, features, buffer, resorts]) {
     toMap,
     elevationAt: (lon, lat) => altitude(toMap(lon, lat)),
     slopeAt: (lon, lat) => angle[index(...toMap(lon, lat))],
+    aspectAt: (lon, lat) => directions[facing[index(...toMap(lon, lat))]],
     useMetric: () => metric,
     initial: params.get('snow'),
     initialModel: params.get('model'),
-    initialHorizon: params.get('horizon'),
+    initialHorizon: params.get('horizon') || (params.get('range') === '14d' ? '14d' : null),
     initialDepthDay: params.get('depth-day'),
     initialResort: resorts.find(resort => resort.slug === requestedResort)?.slug || mountainMeta.forecast,
     resorts,
@@ -399,12 +400,15 @@ function init([meta, features, buffer, resorts]) {
       : 2000 * scale > 52;
     if (cellThreshold) {
       ctx.font = '700 11px system-ui';
+      const shownSources = new Set();
       for (const label of snow.cellLabels()) {
+        if (label.source && shownSources.has(label.source)) continue;
         const [x, y] = project(label.position);
         const r = ctx.measureText(label.text).width / 2 + 6;
         if (x < r || x > W - r || y < 16 || y > H - 10 ||
             used.some(([l, t, a, b]) => x + r > l && x - r < a && y + 9 > t && y - 9 < b)) continue;
         used.push([x - r, y - 9, x + r, y + 9]);
+        if (label.source) shownSources.add(label.source);
         ctx.fillStyle = 'rgba(251, 253, 250, 0.92)';
         ctx.beginPath();
         ctx.roundRect(x - r, y - 10, 2 * r, 18, 6);
@@ -589,7 +593,7 @@ function init([meta, features, buffer, resorts]) {
         return;
       }
       const { longitude, latitude } = resort.coordinates;
-      snow.focusResort(resort.slug);
+      snow.focusResort(resort.slug, true);
       $('resort-site').href = resort.daily_conditions_url;
       $('resort-site').textContent = 'Mountain report ↗';
       [cx, cy] = toMap(longitude, latitude);

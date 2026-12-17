@@ -5,8 +5,11 @@ import {
   HOUR,
   MAP_MODELS,
   OUTLOOK_MODEL,
+  TERRAIN_HORIZON,
+  TERRAIN_MODEL,
   RESORT_TIME_ZONE,
   fetchMapForecast,
+  fetchPointSnowfall,
   fetchProjectedDepth,
   fetchSnowDepth,
   fetchSpotComparison,
@@ -99,6 +102,7 @@ export function createSnowOverlay({
   timeZone = RESORT_TIME_ZONE,
   elevationAt,
   slopeAt,
+  aspectAt,
   toMap,
   redraw,
   resetPoint,
@@ -121,15 +125,20 @@ export function createSnowOverlay({
   const shortDayHourFmt = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', hour: 'numeric' });
 
   let active = normalizeInitialLayer(initial);
-  let activeModel = Object.hasOwn(MAP_MODELS, initialModel) ? initialModel : OUTLOOK_MODEL;
-  let activeHorizon = initialHorizon || MAP_MODELS[activeModel].horizons.at(-1).id;
+  let activeModel = Object.hasOwn(MAP_MODELS, initialModel) ? initialModel
+    : initialHorizon === '14d' ? OUTLOOK_MODEL : TERRAIN_MODEL;
+  let activeHorizon = initialHorizon || (activeModel === TERRAIN_MODEL
+    ? TERRAIN_HORIZON : MAP_MODELS[activeModel].horizons.at(-1).id);
   let resortSlug = initialResort;
+  let focusedBounds = null;
   let depthDay = Number(initialDepthDay);
   if (!Number.isInteger(depthDay) || depthDay < 0 || depthDay > DEPTH_FORECAST_DAYS) depthDay = 0;
   let timeMode = 'window'; // 'window' | 'cumulative' | 'step'
   let data = null;
   let point = null;
   let pointName = null;
+  let pointForecast = null;
+  let pointRequestId = 0;
   let scale = null;
   let rasterOverlay = null;
   let requestId = 0;
@@ -214,28 +223,26 @@ export function createSnowOverlay({
     return totalDailyMapRange(cell[dailyKey], forecast.dates, horizonSpec.value);
   }
 
+  function accumulationValueFor(cell, mapKey, dailyKey) {
+    if (!cell || !data) return null;
+    if (timeMode === 'window') return windowValueFor(cell, mapKey, dailyKey, currentHorizonSpec());
+    if (timeMode === 'cumulative') {
+      const idx = Number($('snow-hour').value);
+      return isDailyHorizon() ? totalDailyMapRange(cell[dailyKey], data.dates, idx + 1)
+        : totalMapRange(cell[mapKey], end, idx + 1);
+    }
+    return isDailyHorizon() ? cell[dailyKey].get(end) ?? null
+      : totalMapRange(cell[mapKey], end, Number($('snow-period').value));
+  }
+
   function valueFor(cell) {
     if (!cell || !data || active === 'terrain') return null;
     if (active === 'depth') return projectedDepth()
       ? cell.depthByTime?.get(depthValidAt()) ?? null
       : cell.depth;
 
-    if (active === 'total' || active === 'precip') {
-      const mapKey = active === 'total' ? 'snowfallByEnd' : 'precipByEnd';
-      const dailyKey = active === 'total' ? 'snowfallByDate' : 'precipByDate';
-      const idx = Number($('snow-hour').value);
-
-      if (timeMode === 'window') {
-        return windowValueFor(cell, mapKey, dailyKey, currentHorizonSpec());
-      }
-      if (timeMode === 'cumulative') {
-        if (isDailyHorizon()) return totalDailyMapRange(cell[dailyKey], data.dates, idx + 1);
-        return times[idx] !== undefined ? totalMapRange(cell[mapKey], times[idx], idx + 1) : null;
-      }
-      // Step mode
-      if (isDailyHorizon()) return cell[dailyKey].get(end) ?? null;
-      return totalMapRange(cell[mapKey], end, Number($('snow-period').value));
-    }
+    if (active === 'total') return accumulationValueFor(cell, 'snowfallByEnd', 'snowfallByDate');
+    if (active === 'precip') return accumulationValueFor(cell, 'precipByEnd', 'precipByDate');
 
     const t = activeHourlyTimestamp();
     if (!t) return null;
@@ -473,8 +480,10 @@ export function createSnowOverlay({
     const box = $('map-legend');
     const colors = $('snow-colors');
     const unitNote = $('snow-unit');
+    const gridNote = $('snow-grid-note');
     colors.replaceChildren();
     unitNote.textContent = '';
+    gridNote.textContent = '';
 
     if (active === 'terrain' || !data) {
       box.hidden = true;
@@ -562,8 +571,15 @@ export function createSnowOverlay({
       labels.append(tick);
     }
     colors.append(bar, labels);
-    unitNote.textContent = range[0] === range[1] ? `Resort range: ${formatValue(range[0])}`
-      : `Resort range: ${formatValue(range[0])} – ${formatValue(range[1])}`;
+    const rangeLabel = focusedBounds ? 'Local range' : 'Resort range';
+    const rangeValues = range[0] === range[1] ? formatValue(range[0])
+      : `${formatValue(range[0])} – ${formatValue(range[1])}`;
+    unitNote.textContent = `${rangeLabel}: ${rangeValues}`;
+    if (active === 'total' && scale.sourceCount) {
+      const rendering = showGrid() ? ' · Sample cells' : range[0] === range[1] ? '' : ' · Blended colors';
+      gridNote.textContent = scale.sourceCount === 1 ? `One source grid point${rendering}`
+        : `${scale.sourceCount} source grid points${rendering}`;
+    }
   }
 
   function renderHorizons(cell) {
@@ -696,12 +712,11 @@ export function createSnowOverlay({
     const pos = activeSamplePoint();
     const cell = (forecastLayerActive() && selectedForecastLocation()) || cellAt(...pos);
     const terrainElevM = elevationAt(...pos);
-    const slopeDeg = slopeAt ? slopeAt(...pos) : null;
+    const slopeDeg = slopeAt(...pos);
+    const exposure = slopeDeg < 1 ? 'Flat terrain' : `${slopeDeg.toFixed(0)}° · ${aspectAt(...pos)}-facing`;
 
     $('spot-title').textContent = point ? pointName || 'Selected map spot' : 'Mountain center';
-    $('spot-elev').textContent = formatElev(terrainElevM, useMetric())
-      + (Number.isFinite(slopeDeg) ? ` terrain · ${slopeDeg.toFixed(0)}° slope` : '')
-      + (Number.isFinite(cell?.elevation) ? ` · Sample ${formatElev(cell.elevation, useMetric())}` : '');
+    $('spot-elev').textContent = `${formatElev(terrainElevM, useMetric())} · ${exposure}`;
     $('spot-reset').hidden = !point;
 
     const metrics = [];
@@ -709,8 +724,14 @@ export function createSnowOverlay({
       metrics.push(['Snow depth', snowWithUnits(valueFor(cell))]);
     } else if (cell && data) {
       const spec = currentHorizonSpec();
-      const snowWindow = windowValueFor(cell, 'snowfallByEnd', 'snowfallByDate', spec);
-      const precipWindow = windowValueFor(cell, 'precipByEnd', 'precipByDate', spec);
+      const resortAccumulation = active === 'total' || active === 'precip';
+      const precise = active === 'total' && Boolean(pointForecast);
+      const snowCell = precise ? pointForecast.result?.cell : cell;
+      const snowWindow = resortAccumulation ? accumulationValueFor(snowCell, 'snowfallByEnd', 'snowfallByDate')
+        : windowValueFor(cell, 'snowfallByEnd', 'snowfallByDate', spec);
+      const precipWindow = resortAccumulation ? accumulationValueFor(cell, 'precipByEnd', 'precipByDate')
+        : windowValueFor(cell, 'precipByEnd', 'precipByDate', spec);
+      const period = resortAccumulation && timeMode !== 'window' ? (isDailyHorizon() ? 'Selected day' : 'Selected time') : spec.label;
       const t = activeHourlyTimestamp();
       const temp = t ? cell.tempByEnd?.get(t) : null;
       const wind = t ? cell.windByEnd?.get(t) : null;
@@ -719,8 +740,9 @@ export function createSnowOverlay({
       const freeze = t ? cell.freezeByEnd?.get(t) : null;
       const cloud = t ? cell.cloudByEnd?.get(t) : null;
 
-      metrics.push([`${spec.label} snow`, snowWithUnits(snowWindow)]);
-      metrics.push([`${spec.label} precip. (water eq.)`, formatPrecip(precipWindow, useMetric())]);
+      metrics.push([`${period} ${precise ? 'point snowfall' : 'snowfall'}`,
+        precise && pointForecast.loading ? 'Loading…' : snowWithUnits(snowWindow)]);
+      metrics.push([`${period} precip. (water eq.)`, formatPrecip(precipWindow, useMetric())]);
       metrics.push(['Air temp', formatTemp(temp, useMetric())]);
       const windText = Number.isFinite(wind)
         ? `${formatWind(wind, useMetric())} ${compassDir(wdir)}${Number.isFinite(gust) ? ` (G ${formatWind(gust, useMetric())})` : ''}`
@@ -751,8 +773,12 @@ export function createSnowOverlay({
         : rockHitContext.isPointInStroke(path, x, y));
       if (rock) notes.push(rock.kind === 'cliff' ? 'Near a mapped cliff' : 'Mapped bare-rock terrain');
     }
-    if (cell && Number.isFinite(cell.gridLatitude)) {
-      notes.push(`Sample grid ${cell.gridLatitude.toFixed(3)}°, ${cell.gridLongitude.toFixed(3)}°`);
+    const result = pointForecast?.result;
+    if (pointForecast?.error) notes.push('Point forecast unavailable');
+    if (result) notes.push(`Point forecast retrieved ${timestampFmt.format(result.retrievedAt)}`);
+    const sample = result?.cell ?? cell;
+    if (sample && Number.isFinite(sample.gridLatitude)) {
+      notes.push(`Source grid ${sample.gridLatitude.toFixed(3)}°, ${sample.gridLongitude.toFixed(3)}°`);
     }
     $('spot-note').textContent = notes.join(' · ');
   }
@@ -788,8 +814,10 @@ export function createSnowOverlay({
 
     $('snow-chart-title').textContent = daily ? 'Daily snowfall' : stepHours === 1 ? 'Hourly snowfall' : `${stepHours}h snowfall`;
     $('chart-daily').setAttribute('aria-pressed', String(daily));
-    $('chart-daily').textContent = MAP_MODELS[activeModel].forecastDays ? 'Daily' : 'Daily · GFS';
+    $('chart-daily').textContent = MAP_MODELS[activeModel].forecastDays ? 'Daily' : 'Daily · NBM';
     $('chart-hourly').setAttribute('aria-pressed', String(!daily));
+    $('resort-detail').setAttribute('aria-pressed', String(activeModel === TERRAIN_MODEL));
+    $('long-outlook').setAttribute('aria-pressed', String(spec.id === '14d'));
     $('snow-chart-max').textContent = [resort?.name, MAP_MODELS[activeModel].label].filter(Boolean).join(' · ');
     const periodText = !forecast
       ? (weatherError ? 'Snowfall forecast unavailable' : 'Loading snowfall…')
@@ -911,7 +939,7 @@ export function createSnowOverlay({
   function syncViewAfterControl(resetSlider = false) {
     syncTimeline(resetSlider);
     scale = data && active !== 'terrain' && active !== 'freeze'
-      ? buildSnowScale(data.cells, valueFor, resortBounds)
+      ? buildSnowScale(data.cells, valueFor, focusedBounds ?? resortBounds)
       : null;
     rebuildOverlayRaster();
     updateUI();
@@ -976,6 +1004,8 @@ export function createSnowOverlay({
 
   async function loadLayer(resetSlider = true) {
     const ticket = ++requestId;
+    ++pointRequestId;
+    pointForecast = null;
     ensureValidHorizon();
     document.querySelectorAll('#model-tabs [data-model]').forEach(btn => {
       btn.setAttribute('aria-pressed', String(btn.dataset.model === activeModel));
@@ -1015,6 +1045,7 @@ export function createSnowOverlay({
       }
       displaySource();
       syncViewAfterControl(resetSlider);
+      loadPointForecast();
     } catch (error) {
       if (ticket !== requestId) return;
       sourceLine('Data unavailable. ');
@@ -1151,7 +1182,7 @@ export function createSnowOverlay({
     if (rasterOverlay) {
       ctx.save();
       if (rasterOverlay.clip) ctx.clip(rasterOverlay.clip);
-      ctx.imageSmoothingEnabled = !projectedDepth();
+      ctx.imageSmoothingEnabled = !projectedDepth() && !(active === 'total' && showGrid());
       ctx.imageSmoothingQuality = 'high';
       ctx.globalAlpha = satOn ? 0.52 : 0.78;
       ctx.drawImage(rasterOverlay.image, ...rasterOverlay.rect);
@@ -1227,7 +1258,11 @@ export function createSnowOverlay({
       else if (active === 'wind') text = formatWind(val, useMetric());
       else if (active === 'cloud') text = `${Math.round(val)}%`;
       else if (active === 'freeze') text = formatElev(val, useMetric());
-      if (text) results.push({ position: toMap(cell.lon, cell.lat), text });
+      if (text) {
+        const source = active === 'total' && Number.isFinite(cell.gridLatitude)
+          ? `${cell.gridLatitude},${cell.gridLongitude},${val}` : null;
+        results.push({ position: toMap(cell.lon, cell.lat), text, source });
+      }
     }
     return results;
   }
@@ -1236,6 +1271,7 @@ export function createSnowOverlay({
     point = [lon, lat];
     pointName = name;
     if (mark) setSampledPoint(point);
+    loadPointForecast();
     updateUI();
     redraw();
     if ($('compare-panel').open) refreshComparison(false);
@@ -1243,6 +1279,34 @@ export function createSnowOverlay({
 
   function selectedForecastLocation() {
     return point && data?.locations?.find(cell => cell.lon === point[0] && cell.lat === point[1]);
+  }
+
+  async function loadPointForecast() {
+    const ticket = ++pointRequestId;
+    pointForecast = null;
+    if (active !== 'total' || !data || !point || selectedForecastLocation()) return;
+    const [lon, lat] = point;
+    pointForecast = { loading: true };
+    updateSpotCard();
+    try {
+      const result = await fetchPointSnowfall(activeModel, lon, lat, elevationAt(lon, lat), timeZone);
+      if (ticket !== pointRequestId) return;
+      pointForecast = { result };
+    } catch {
+      if (ticket !== pointRequestId) return;
+      pointForecast = { error: true };
+    }
+    updateSpotCard();
+  }
+
+  function showForecast(model, horizon) {
+    const needsLoad = activeModel !== model || weatherError;
+    activeModel = model;
+    activeHorizon = horizon;
+    selectedChartFrame = null;
+    timeMode = 'window';
+    if (needsLoad) loadLayer(true);
+    else syncViewAfterControl(true);
   }
 
   // Event wiring
@@ -1258,33 +1322,23 @@ export function createSnowOverlay({
 
   document.querySelectorAll('#model-tabs [data-model]').forEach(btn => {
     btn.addEventListener('click', () => {
-      if (btn.dataset.model === activeModel && !weatherError) return;
-      activeModel = btn.dataset.model;
-      activeHorizon = MAP_MODELS[activeModel].horizons.at(-1).id;
-      selectedChartFrame = null;
-      timeMode = 'window';
-      loadLayer(true);
+      const model = btn.dataset.model;
+      if (model === activeModel && !weatherError) return;
+      showForecast(model, MAP_MODELS[model].horizons.at(-1).id);
     });
   });
 
+  $('resort-detail').addEventListener('click', () => showForecast(TERRAIN_MODEL, TERRAIN_HORIZON));
+  $('long-outlook').addEventListener('click', () => {
+    const model = MAP_MODELS[activeModel].horizonLabel === '14d' ? activeModel : OUTLOOK_MODEL;
+    showForecast(model, '14d');
+  });
   $('chart-daily').addEventListener('click', () => {
     if (isDailyHorizon()) return;
-    const model = MAP_MODELS[activeModel].forecastDays ? activeModel : OUTLOOK_MODEL;
-    activeHorizon = MAP_MODELS[model].horizons.at(-1).id;
-    selectedChartFrame = null;
-    timeMode = 'window';
-    if (model !== activeModel || weatherError) {
-      activeModel = model;
-      loadLayer(true);
-    } else syncViewAfterControl(true);
+    const model = MAP_MODELS[activeModel].forecastDays ? activeModel : TERRAIN_MODEL;
+    showForecast(model, model === TERRAIN_MODEL ? TERRAIN_HORIZON : MAP_MODELS[model].horizons.at(-1).id);
   });
-  $('chart-hourly').addEventListener('click', () => {
-    activeHorizon = '24h';
-    selectedChartFrame = null;
-    timeMode = 'window';
-    if (weatherError) loadLayer(true);
-    else syncViewAfterControl(true);
-  });
+  $('chart-hourly').addEventListener('click', () => showForecast(activeModel, '24h'));
   $('chart-reset').addEventListener('click', () => {
     selectedChartFrame = null;
     timeMode = 'window';
@@ -1325,6 +1379,7 @@ export function createSnowOverlay({
 
   $('spot-reset').addEventListener('click', () => {
     point = null;
+    loadPointForecast();
     resetPoint();
     updateUI();
     redraw();
@@ -1335,7 +1390,10 @@ export function createSnowOverlay({
   $('ctx-satellite').addEventListener('change', updateContextOverlays);
   $('ctx-rock').addEventListener('change', updateContextOverlays);
   $('opt-badges').addEventListener('change', redraw);
-  $('opt-grid').addEventListener('change', redraw);
+  $('opt-grid').addEventListener('change', () => {
+    updateLegend();
+    redraw();
+  });
 
   $('compare-panel').addEventListener('toggle', () => {
     if ($('compare-panel').open) refreshComparison(false);
@@ -1369,13 +1427,26 @@ export function createSnowOverlay({
     cellLabels,
     inspect(lon, lat) { selectPoint(lon, lat, false); },
     inspectResort(lon, lat, name) { selectPoint(lon, lat, true, name); },
-    focusResort(slug) {
+    focusResort(slug, local = false) {
       resortSlug = slug;
       selectedChartFrame = null;
-      updateChart();
+      const sites = local ? resortPoints.filter(site => site.resort === slug) : [];
+      focusedBounds = null;
+      if (sites.length) {
+        const lons = sites.map(site => site.longitude);
+        const lats = sites.map(site => site.latitude);
+        const degree = Math.PI / 180;
+        const lonMargin = .009 / Math.cos(lats[0] * degree);
+        focusedBounds = [
+          Math.min(...lons) - lonMargin, Math.min(...lats) - .009,
+          Math.max(...lons) + lonMargin, Math.max(...lats) + .009,
+        ];
+      }
+      syncViewAfterControl(false);
     },
     clearPoint() {
       point = null;
+      loadPointForecast();
       updateUI();
       redraw();
       if ($('compare-panel').open) refreshComparison(false);

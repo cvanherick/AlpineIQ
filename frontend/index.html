@@ -68,6 +68,10 @@
           <button type="button" id="chart-hourly" aria-pressed="false">Hourly</button>
         </div>
       </div>
+      <div id="snowfall-range" class="forecast-range" role="group" aria-label="Snowfall forecast range">
+        <button type="button" id="resort-detail" aria-pressed="true">Resort detail <span>2.5 km</span></button>
+        <button type="button" id="long-outlook" aria-pressed="false">14-day outlook</button>
+      </div>
       <div class="chart-caption">
         <p id="snow-chart-note" class="muted"></p>
         <button type="button" id="chart-reset" hidden>Show total</button>
@@ -98,8 +102,8 @@
       <summary>Forecast settings</summary>
       <div id="model-tabs" class="segmented" role="group" aria-label="Forecast model">
         <button type="button" data-model="ncep_rrfs_conus" aria-pressed="false">RRFS<span>3 km · 72h</span></button>
-        <button type="button" data-model="ncep_nbm_conus" aria-pressed="false">NBM<span>2.5 km · 10d</span></button>
-        <button type="button" data-model="gfs_global" aria-pressed="true">GFS<span>Global · 14d</span></button>
+        <button type="button" data-model="ncep_nbm_conus" aria-pressed="true">NBM<span>2.5 km · 10d</span></button>
+        <button type="button" data-model="gfs_global" aria-pressed="false">GFS<span>Global · 14d</span></button>
         <button type="button" data-model="ecmwf_ifs025" aria-pressed="false">ECMWF<span>0.25° · 14d</span></button>
       </div>
       <div class="map-time-controls">
@@ -131,7 +135,7 @@
         <button type="button" id="spot-reset" hidden>Reset</button>
       </div>
       <div id="spot-grid" class="spot-grid"></div>
-      <div id="spot-note" class="spot-note"></div>
+      <div id="spot-note" class="spot-note" aria-live="polite"></div>
     </div>
 
     <details id="compare-panel" class="panel-card">
@@ -184,7 +188,7 @@
         <label><input id="ctx-satellite" type="checkbox">Satellite (NASA VIIRS)</label>
         <label><input id="ctx-rock" type="checkbox">Cliffs &amp; Bare Rock (OSM)</label>
         <label><input id="opt-badges" type="checkbox" checked>Value badges on map</label>
-        <label><input id="opt-grid" type="checkbox">Model sample grid</label>
+        <label><input id="opt-grid" type="checkbox">Show map sample cells</label>
       </div>
 
       <div class="pop-group">
@@ -217,6 +221,7 @@
     <div class="legend-title" id="legend-title">Total snowfall</div>
     <div id="snow-colors"></div>
     <div id="snow-unit"></div>
+    <div id="snow-grid-note" class="muted"></div>
   </div>
 
   <output id="cursor">Loading terrain…</output>
