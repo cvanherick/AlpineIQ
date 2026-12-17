@@ -4,7 +4,7 @@ AlpineIQ is an open mountain-weather forecasting and ski-intelligence project. I
 
 ## Snowfall map & terrain atlas
 
-The home page opens directly on a total snowfall and weather overlay map for Palisades Tahoe (Olympic Valley and Alpine Meadows together), Sierra-at-Tahoe, and Mammoth Mountain in 2D and 3D. Compare explicit numerical forecast models (`ncep_rrfs_conus`, `ncep_nbm_conus`, `gfs_global`, `ecmwf_ifs025`) across accumulation horizons (`24h`, `48h`, `72h`, `5d`, `7d`, `10d`, `14d`) and low/mid/peak elevation bands. Layer snow depth (NOAA NOHRSC), 0°C freezing level vs terrain, liquid precipitation, air temperature, wind speed and direction, cloud cover, live NOAA MRMS radar, NASA VIIRS satellite imagery, and mapped cliffs/bare rock, with ski runs hidden by default. See [terrain and snow sources](docs/TERRAIN.md) for model resolution and limitations. The multi-location Model Lab and SQLite archive interface is available from the Model Lab link (`weather.html`).
+The snow map covers Palisades Tahoe and Alpine Meadows together, Sierra-at-Tahoe, Mammoth Mountain, Mt. Bachelor, and a shared Wasatch map for Brighton, Solitude, Deer Valley, Alta, and Snowbird. Use 2D or 3D terrain to see hourly and daily snowfall, NOAA snowpack depth, or the other weather layers. The named forecast models cover up to 14 days, depending on the model. The **Snowfall Forecast** tab compares the same resorts at sourced points across elevations. [Terrain and snow data](docs/TERRAIN.md)
 
 ## Current state
 

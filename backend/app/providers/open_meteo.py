@@ -28,7 +28,7 @@ MODEL_LABELS = {
 MODEL_FORECAST_DAYS = {
     "gfs_global": 15,
     "ecmwf_ifs025": 15,
-    "ncep_nbm_conus": 10,
+    "ncep_nbm_conus": 11,
     "ncep_rrfs_conus": 3,
 }
 
@@ -60,7 +60,9 @@ class ProviderError(RuntimeError):
     """An upstream API failure with a safe, concise description."""
 
 
-def build_request_url(locations: Sequence[dict[str, Any]], model_id: str) -> str:
+def build_request_url(
+    locations: Sequence[dict[str, Any]], model_id: str, *, timezone: str = TIMEZONE
+) -> str:
     if model_id not in MODEL_LABELS:
         raise ValueError(f"Unsupported Open-Meteo model: {model_id}")
     forecast_days = MODEL_FORECAST_DAYS.get(model_id, FORECAST_DAYS)
@@ -72,7 +74,7 @@ def build_request_url(locations: Sequence[dict[str, Any]], model_id: str) -> str
         "daily": ",".join(DAILY_VARIABLES),
         "models": model_id,
         "forecast_days": str(forecast_days),
-        "timezone": TIMEZONE,
+        "timezone": timezone,
         "temperature_unit": "celsius",
         "wind_speed_unit": "ms",
         "precipitation_unit": "mm",
@@ -81,10 +83,13 @@ def build_request_url(locations: Sequence[dict[str, Any]], model_id: str) -> str
     return f"{API_URL}?{urlencode(params)}"
 
 
-def fetch_model(locations: Sequence[dict[str, Any]], model_id: str, timeout: float = 25.0) -> Any:
+def fetch_model(
+    locations: Sequence[dict[str, Any]], model_id: str, timeout: float = 25.0,
+    *, timezone: str = TIMEZONE,
+) -> Any:
     """Fetch one explicitly selected model for the provided ordered points."""
 
-    url = build_request_url(locations, model_id)
+    url = build_request_url(locations, model_id, timezone=timezone)
     request = Request(
         url,
         headers={"User-Agent": "AlpineIQ/0.1 (open-source mountain forecast research)"},

@@ -12,6 +12,7 @@ import { fetchForecastData, fetchResortRegistry, isGitHubPages } from './api.js'
   const select = $('#resort-select');
   const message = $('#page-message');
   const content = $('#forecast-content');
+  let forecastRequest = 0;
 
   function escapeHTML(value) {
     return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -401,13 +402,12 @@ import { fetchForecastData, fetchResortRegistry, isGitHubPages } from './api.js'
     const attribution = source.attribution ? `${source.attribution} ` : '';
     const modified = source.modifications ? `AlpineIQ modified these data for display: ${source.modifications}` : 'AlpineIQ converts provider snowfall units for display; forecasts remain provider output.';
     const archiveNote = data?.archive_status === 'not_available' ? ' Static GitHub Pages mode does not save forecasts to a server archive.' : '';
-    $('#source-footer').innerHTML = `${attribution}${escapeHTML(source.name || 'Forecast source')} · ${escapeHTML(license)}. ${escapeHTML(modified)}${licenseHref ? ` <a href="${escapeHTML(licenseHref)}" target="_blank" rel="noreferrer">License terms</a>.` : ''}${escapeHTML(archiveNote)}`;
+    $('#source-footer').innerHTML = `${escapeHTML(attribution)}${escapeHTML(source.name || 'Forecast source')} · ${escapeHTML(license)}. ${escapeHTML(modified)}${licenseHref ? ` <a href="${escapeHTML(licenseHref)}" target="_blank" rel="noreferrer">License terms</a>.` : ''}${escapeHTML(archiveNote)}`;
   }
 
   function render() {
     const resort = state.forecast?.resort || state.resort || {};
     $('#resort-name').textContent = resort.name || 'Mountain forecast';
-    $('#resort-region').textContent = resort.region || 'Tahoe forecast';
     $('#resort-subtitle').textContent = `${seasonStatusText(resort)} Forecasts are provider output by location.`;
     updateResortLinks(resort);
     renderProvenance();
@@ -418,63 +418,56 @@ import { fetchForecastData, fetchResortRegistry, isGitHubPages } from './api.js'
     hideMessage();
   }
 
-  async function loadForecast(slug, { initial = false } = {}) {
+  async function loadForecast(slug) {
+    const request = ++forecastRequest;
     const resort = state.resorts.find((item) => item.slug === slug) || null;
+    const models = state.selectedModels;
     state.resort = resort;
+    state.forecast = null;
+    $('#resort-name').textContent = resort?.name || 'Select a resort';
+    $('#resort-state').textContent = resort?.state || '';
+    $('#resort-area').textContent = resort?.region || '';
+    $('#resort-subtitle').textContent = seasonStatusText(resort);
+    updateResortLinks(resort);
     if (!resort?.forecast_available) {
-      state.forecast = null;
-      $('#resort-name').textContent = resort?.name || 'Select a resort';
-      $('#resort-region').textContent = resort?.region || 'Tahoe forecast';
-      $('#resort-subtitle').textContent = seasonStatusText(resort);
-      updateResortLinks(resort);
       setMessage(resort?.unavailable_reason || 'A forecast source has not been verified for this resort yet.', 'error');
       return;
     }
-    const modelParams = state.selectedModels.join(',');
-    if (!modelParams) {
+    if (!models.length) {
       setMessage('Select at least one model to load its forecast.', 'error');
       return;
     }
     setMessage(`Loading ${resort.name} from the selected forecast models…`);
     try {
-      const data = await fetchForecastData(slug, resort, state.selectedModels, { staticMode: state.staticMode });
-      if (data.no_data) throw new Error('All selected forecast models are unavailable.');
+      const data = await fetchForecastData(slug, resort, models, { staticMode: state.staticMode });
+      if (request !== forecastRequest) return;
+      if (data.no_data || !data.locations?.some(location => location.models?.some(model => model.available))) {
+        throw new Error('All selected forecast models are unavailable.');
+      }
       state.forecast = data;
       state.resort = data.resort || resort;
       render();
     } catch (error) {
+      if (request !== forecastRequest) return;
       state.forecast = null;
       setMessage(`Forecast service unavailable: ${error?.message || 'No response from the AlpineIQ API.'} Retry when the API is reachable.`, 'error');
-      if (!initial) {
-        $('#resort-name').textContent = resort.name;
-        $('#resort-region').textContent = resort.region || 'Tahoe forecast';
-        $('#resort-subtitle').textContent = seasonStatusText(resort);
-        updateResortLinks(resort);
-      }
     }
   }
 
   async function loadResorts() {
     try {
       state.staticMode = isGitHubPages();
-      state.resorts = await fetchResortRegistry({ staticMode: state.staticMode });
-      if (!state.resorts.length) throw new Error('The resort registry returned no resorts.');
-      select.replaceChildren();
-      state.resorts.forEach((resort) => {
-        const option = document.createElement('option');
-        option.value = resort.slug;
-        const unavailable = resort.forecast_available === false ? ' · forecast not available' : '';
-        option.textContent = `${resort.name}${unavailable}`;
-        option.disabled = false;
-        select.append(option);
-      });
-      const firstAvailable = state.resorts.find((resort) => resort.forecast_available);
-      if (!firstAvailable) {
-        setMessage('The resort registry is available, but no forecast source is enabled yet.', 'error');
-        return;
-      }
-      select.value = firstAvailable.slug;
-      await loadForecast(firstAvailable.slug, { initial: true });
+      const registry = await fetchResortRegistry({ staticMode: state.staticMode });
+      state.resorts = registry.filter(resort => resort.forecast_available);
+      if (!state.resorts.length) throw new Error('No resorts have forecast coverage.');
+      select.replaceChildren(...state.resorts.map(resort => new Option(
+        resort.slug === 'palisades-tahoe' ? 'Palisades Tahoe · Alpine Meadows' : resort.name,
+        resort.slug,
+      )));
+      const requested = new URLSearchParams(window.location.search).get('resort');
+      const initial = state.resorts.find(resort => resort.slug === requested) || state.resorts[0];
+      select.value = initial.slug;
+      await loadForecast(initial.slug);
     } catch (error) {
       select.innerHTML = '<option value="">Resort registry unavailable</option>';
       setMessage(`AlpineIQ resort data is unavailable: ${error?.message || 'No resort data received.'} Refresh when the data source is reachable.`, 'error');

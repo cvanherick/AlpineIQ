@@ -6,9 +6,9 @@ The status values below are season-level checks reported by resort sources on th
 
 | Resort | Season status | Published base | Published upper point | Forecast point coverage |
 |---|---|---:|---:|---|
-| Palisades Tahoe | Open for 2026/27 season | 6,200 ft / 1,889.7600 m | 9,050 ft / 2,758.4400 m overall resort peak | Enabled prototype: approximate base address, SNOTEL proxy, Granite Chief |
-| Alpine Meadows | Open for 2026/27 season | 6,835 ft / 2,083.3080 m | 8,637 ft / 2,632.5576 m Ward Peak | Pending; area of Palisades Tahoe |
-| Sierra-at-Tahoe | Open for 2026/27 season | 6,640 ft / 2,023.8720 m | 8,852 ft / 2,698.0896 m | Pending coordinates |
+| Palisades Tahoe | Open for 2026/27 season | 6,200 ft / 1,889.7600 m | 9,050 ft / 2,758.4400 m overall resort peak | Olympic Valley and Alpine Meadows points |
+| Alpine Meadows | Open for 2026/27 season | 6,835 ft / 2,083.3080 m | 8,637 ft / 2,632.5576 m Ward Peak | Summit Six points under Palisades Tahoe |
+| Sierra-at-Tahoe | Open for 2026/27 season | 6,640 ft / 2,023.8720 m | 8,852 ft / 2,698.0896 m | Grandview Express terminals |
 | Sugar Bowl | Open for 2026/27 season | 6,883 ft / 2,098.7784 m | 8,383 ft / 2,555.8584 m | Pending coordinates |
 | Diamond Peak | Open for 2026/27 season | 6,700 ft / 2,042.1600 m | 8,540 ft / 2,602.9920 m | Pending coordinates |
 | Homewood Mountain Resort | Open for 2026/27 season | 6,230 ft / 1,898.9040 m | 7,880 ft / 2,401.8240 m | Pending coordinates |
@@ -36,10 +36,14 @@ The status values below are season-level checks reported by resort sources on th
 | Kirkwood | [Terrain and lift status](https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status) | [Resort snow page](https://www.kirkwood.com/travel-guide/kirkwood-california-snow.aspx) |
 | Northstar | [Terrain and lift status](https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status) | [Mountain information](https://www.northstarcalifornia.com/the-mountain/about-the-mountain/mountain-info.aspx) |
 
+## Forecast coverage reviewed December 16, 2026
+
+The Snowfall Forecast picker lists Palisades Tahoe with Alpine Meadows, Sierra-at-Tahoe, Mammoth Mountain, Mt. Bachelor, Brighton, Solitude, Deer Valley, Alta, and Snowbird. The new point records reference exact OpenStreetMap nodes at mapped lift terminals and their corresponding USGS 3DEP ground elevations. The Utah points and day boundaries use Mountain Time. [Terrain and data sources](TERRAIN.md)
+
 ## Coordinate and elevation cautions
 
-- No coordinates are assigned to the 11 unavailable resort entries. Resort postal addresses and map impressions are not treated as forecast points.
-- Palisades Tahoe is the sole forecast-enabled resort, and its current three points are explicitly provisional: the base is an approximate geocoded address; SNOTEL station 784 is an observation-site proxy; Granite Chief coordinates come from a third-party viewer of USGS GNIS feature 260740.
+- The ten entries without standalone forecast coverage retain their source links and published facts.
+- The original three Palisades points use an approximate geocoded base address, an observation-site proxy at SNOTEL station 784, and a coordinate for Granite Chief from a third-party viewer of USGS GNIS feature 260740.
 - NRCS lists SNOTEL 784 at 39.18986, -120.26576; its station page identifies the elevation as 8,010 ft. That point represents the station, not a resort-wide or lift-specific average.
 - Palisades publishes an overall resort peak of 9,050 ft. Granite Chief is a separate named point at 9,006 ft. Do not merge these into one summit measurement.
 - Sugar Bowl's dynamic conditions page contains changing lift and base-station data. The registry records stable published resort statistics and does not hardcode daily counts.

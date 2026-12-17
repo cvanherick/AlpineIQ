@@ -31,7 +31,7 @@ const MODEL_LABELS = {
 const MODEL_FORECAST_DAYS = {
   gfs_global: '15',
   ecmwf_ifs025: '15',
-  ncep_nbm_conus: '10',
+  ncep_nbm_conus: '11',
   ncep_rrfs_conus: '3',
 };
 const responseCache = new Map();
@@ -138,8 +138,8 @@ export async function fetchResortRegistry({ staticMode = isGitHubPages(), fetchI
   return resorts;
 }
 
-export function buildOpenMeteoUrl(locations, modelId) {
-  if (!MODEL_LABELS[modelId]) throw new Error(`Unsupported model identifier: ${modelId}`);
+export function buildOpenMeteoUrl(locations, modelId, timeZone = FORECAST_TIMEZONE) {
+  if (!Object.hasOwn(MODEL_LABELS, modelId)) throw new Error(`Unsupported model identifier: ${modelId}`);
   if (!Array.isArray(locations) || !locations.length) throw new Error('No forecast locations are configured.');
   const params = new URLSearchParams({
     latitude: locations.map((location) => location.latitude).join(','),
@@ -149,7 +149,7 @@ export function buildOpenMeteoUrl(locations, modelId) {
     daily: DAILY_VARIABLES.join(','),
     models: modelId,
     forecast_days: MODEL_FORECAST_DAYS[modelId] || '15',
-    timezone: FORECAST_TIMEZONE,
+    timezone: timeZone,
     temperature_unit: 'celsius',
     wind_speed_unit: 'ms',
     precipitation_unit: 'mm',
@@ -158,8 +158,8 @@ export function buildOpenMeteoUrl(locations, modelId) {
   return `${OPEN_METEO_URL}?${params.toString()}`;
 }
 
-async function requestModel(locations, modelId, fetchImpl) {
-  const response = await fetchImpl(buildOpenMeteoUrl(locations, modelId), {
+async function requestModel(locations, modelId, fetchImpl, timeZone) {
+  const response = await fetchImpl(buildOpenMeteoUrl(locations, modelId, timeZone), {
     headers: { Accept: 'application/json' },
   });
   if (!response.ok) throw new Error(`Open-Meteo returned HTTP ${response.status}.`);
@@ -182,12 +182,13 @@ export async function fetchStaticForecast(
   if (!requestedModels.length) throw new Error('Select at least one forecast model.');
 
   const requestedAt = new Date(now()).toISOString();
+  const timeZone = resort.timezone || FORECAST_TIMEZONE;
   const outcomes = await Promise.all(requestedModels.map(async (modelId) => {
-    if (!MODEL_LABELS[modelId]) {
+    if (!Object.hasOwn(MODEL_LABELS, modelId)) {
       return { modelId, rows: null, error: `Unsupported model identifier: ${modelId}`, cacheInfo: { status: 'unavailable' } };
     }
 
-    const cacheKey = `${resort.slug}:${modelId}:${locations.map((point) => `${point.latitude},${point.longitude},${point.elevation_m}`).join(';')}`;
+    const cacheKey = `${resort.slug}:${timeZone}:${modelId}:${locations.map((point) => `${point.latitude},${point.longitude},${point.elevation_m}`).join(';')}`;
     const cached = cache.get(cacheKey);
     const ageMs = cached ? Math.max(0, now() - cached.storedAt) : null;
     if (cached && ageMs < CACHE_TTL_MS) {
@@ -200,7 +201,7 @@ export async function fetchStaticForecast(
     }
 
     try {
-      const rows = await requestModel(locations, modelId, fetchImpl);
+      const rows = await requestModel(locations, modelId, fetchImpl, timeZone);
       const retrievedAt = new Date(now()).toISOString();
       cache.set(cacheKey, { rows, retrievedAt, storedAt: now() });
       return {
@@ -273,7 +274,7 @@ export async function fetchStaticForecast(
     model_initialized_at: null,
     model_initialization_note: 'The Forecast API does not expose exact upstream model initialization timestamps.',
     lead_time_note: 'lead_hours_from_retrieval is elapsed time from AlpineIQ data retrieval, not upstream model lead time.',
-    timezone: FORECAST_TIMEZONE,
+    timezone: timeZone,
     forecast_days: 15,
     method_note: 'Named model output with provider statistical elevation downscaling. Elevation and location estimates have not been validated at trail scale.',
     locations: locationsResult,

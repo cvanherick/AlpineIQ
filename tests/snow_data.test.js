@@ -13,7 +13,8 @@ import {
   totalDailySnow,
   totalSnow,
 } from '../frontend/snow-data.js';
-import { buildSnowScale, depthColor, freezingLevelRgba, overlayRgba } from '../frontend/snow-scale.js';
+import { overlayStops, buildSnowScale, depthColor, freezingLevelRgba, overlayRgba } from '../frontend/snow-scale.js';
+import { timelineFrames } from '../frontend/snow-timeline.js';
 
 test('hourly RRFS data preserves sample elevations and keeps zeros and gaps distinct', async t => {
   const start = Date.UTC(2026, 11, 16, 19);
@@ -132,7 +133,7 @@ test('multi-model map forecast parses extended weather variables and guards inco
   t.mock.method(globalThis, 'fetch', async url => {
     const params = new URL(url).searchParams;
     assert.equal(params.get('models'), 'ncep_nbm_conus');
-    assert.equal(params.get('forecast_days'), '10');
+    assert.equal(params.get('forecast_days'), '11');
     assert.equal(params.get('wind_speed_unit'), 'ms');
     return Response.json({
       latitude: 39.004,
@@ -148,6 +149,8 @@ test('multi-model map forecast parses extended weather variables and guards inco
         wind_speed_10m: 'm/s',
         wind_gusts_10m: 'm/s',
         freezing_level_height: 'm',
+        wind_direction_10m: '°',
+        cloud_cover: '%',
       },
       hourly: {
         time: ['2026-12-16T11:00', '2026-12-16T12:00'],
@@ -160,7 +163,7 @@ test('multi-model map forecast parses extended weather variables and guards inco
         freezing_level_height: [2050, 1950],
         cloud_cover: [90, 100],
       },
-      daily_units: { time: 'iso8601', snowfall_sum: 'cm' },
+      daily_units: { time: 'iso8601', snowfall_sum: 'cm', precipitation_sum: 'mm' },
       daily: {
         time: ['2026-12-17', '2026-12-18'],
         snowfall_sum: [10, 15],
@@ -173,6 +176,8 @@ test('multi-model map forecast parses extended weather variables and guards inco
   const [cell] = data.cells;
   assert.equal(data.endTimes.length, 2);
   assert.equal(totalSnow(cell, data.endTimes[1], 2), 0.04);
+  assert.equal(data.dates.length, 10);
+  assert.equal(data.dates.at(-1), '2026-12-26');
   assert.equal(totalDailySnow(cell, data.dates, 2), 0.25);
   assert.equal(totalDailySnow(cell, data.dates, 5), null);
   assert.equal(cell.freezeByEnd.get(data.endTimes[0]), 2050);
@@ -236,4 +241,31 @@ test('freezing level and overlay scales classify warm, transition, and alpine sn
   assert.equal(freezingLevelRgba(2000, null), null);
   assert.equal(overlayRgba('snow', null), null);
   assert.ok(overlayRgba('snow', 0.3)[3] > overlayRgba('snow', 0)[3]);
+});
+
+
+test('timeline keeps missing hours fixed and respects the selected window and step', () => {
+  const start = Date.UTC(2026, 11, 16, 19);
+  const data = {
+    retrievedAt: start + 1000,
+    endTimes: [start + 2 * HOUR, start + 3 * HOUR, start + 4 * HOUR, start + 6 * HOUR],
+    dates: ['2026-12-17', '2026-12-18', '2026-12-19'],
+  };
+  const hours = { type: 'hours', value: 4 };
+  const days = { type: 'days', value: 2 };
+  assert.deepEqual(timelineFrames(data, hours, { mode: 'window', stepHours: 1 }),
+    [1, 2, 3, 4].map(n => start + n * HOUR));
+  assert.deepEqual(timelineFrames(data, hours, { mode: 'step', stepHours: 3 }),
+    [3, 4].map(n => start + n * HOUR));
+  assert.deepEqual(timelineFrames(data, days, { mode: 'step', stepHours: 1 }), data.dates.slice(0, 2));
+});
+
+test('snowfall gradient follows the resort range and handles a dry forecast', () => {
+  const range = [.25, .7];
+  const stops = overlayStops('snow', range);
+  assert.equal(stops[0].at, .25);
+  assert.ok(Math.abs(stops.at(-1).at - .7) < 1e-12);
+  assert.notDeepEqual(overlayRgba('snow', .25, range), overlayRgba('snow', .7, range));
+  assert.deepEqual(overlayRgba('snow', 0, range), overlayRgba('snow', 0, [0, 0]));
+  assert.equal(overlayStops('snow', [0, 0]).length, 1);
 });

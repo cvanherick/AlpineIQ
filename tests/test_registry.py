@@ -4,19 +4,19 @@ from backend.app.registry import _public_record, get_resort, list_resorts
 
 
 class ResortRegistryTests(unittest.TestCase):
-    def test_only_sourced_palisades_points_are_forecast_enabled(self):
-        resorts = list_resorts()
-        enabled = [resort["slug"] for resort in resorts if resort["forecast_available"]]
-        self.assertEqual(enabled, ["palisades-tahoe"])
+    def test_palisades_includes_alpine_meadows_points(self):
         palisades = get_resort("palisades-tahoe")
         self.assertEqual(palisades["status"].split(" (")[0], "Open for 2026/27 season")
         self.assertTrue(palisades["status_source"])
-        self.assertEqual([point["id"] for point in palisades["elevation_points"]], ["base", "mid", "summit"])
+        self.assertEqual(
+            [point["id"] for point in palisades["elevation_points"]],
+            ["base", "mid", "summit", "alpine-base", "alpine-upper"],
+        )
 
     def test_expansion_status_is_sourced_but_forecasts_wait_for_point_metadata(self):
         resorts = list_resorts()
         planned = [resort for resort in resorts if not resort["forecast_available"]]
-        self.assertGreaterEqual(len(planned), 11)
+        self.assertGreaterEqual(len(planned), 10)
         for resort in planned:
             self.assertTrue(resort["status"].startswith("Open for 2026/27 season"))
             self.assertTrue(resort["status_source_url"])
@@ -25,10 +25,10 @@ class ResortRegistryTests(unittest.TestCase):
             self.assertFalse(resort["elevation_points"])
             self.assertIn("authoritative coordinates", resort["unavailable_reason"])
 
-    def test_registry_has_twelve_resorts_and_published_elevations_are_separate(self):
+    def test_registry_slugs_are_unique_and_published_elevations_are_separate(self):
         resorts = list_resorts()
-        self.assertEqual(len(resorts), 12)
         by_slug = {resort["slug"]: resort for resort in resorts}
+        self.assertEqual(len(resorts), len(by_slug))
         self.assertEqual(
             by_slug["sierra-at-tahoe"]["published_elevations"]["base"]["feet"], 6640
         )
@@ -38,6 +38,16 @@ class ResortRegistryTests(unittest.TestCase):
         self.assertIsNone(by_slug["boreal"]["published_elevations"])
         self.assertIn("over 8,000 ft", by_slug["donner-ski-ranch"]["elevation_note"])
         self.assertEqual(by_slug["alpine-meadows"]["area_of"], "palisades-tahoe")
+
+    def test_utah_points_have_sources_and_mountain_time(self):
+        for slug in ("brighton", "solitude", "deer-valley", "alta", "snowbird"):
+            resort = get_resort(slug)
+            self.assertEqual(resort["timezone"], "America/Denver")
+            self.assertTrue(resort["forecast_available"])
+            self.assertGreaterEqual(len(resort["locations"]), 2)
+            for point in resort["locations"]:
+                self.assertIn("openstreetmap.org/node/", point["coordinate_source_url"])
+                self.assertIn("3DEPElevation", point["elevation_source_url"])
 
     def test_status_label_reflects_checked_status_code(self):
         checked_closed = _public_record(

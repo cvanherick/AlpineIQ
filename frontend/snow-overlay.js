@@ -15,25 +15,18 @@ import {
   totalSnow,
 } from './snow-data.js';
 import {
-  OVERLAY_SCALES,
   buildSnowScale,
   depthColor,
   freezingLevelRgba,
   overlayRgba,
+  overlayStops,
   rgbaString,
 } from './snow-scale.js';
 import { fetchRadarContext, fetchSatelliteContext } from './snow-context.js';
+import { firstForecastHour, timelineFrames } from './snow-timeline.js';
 
 const DAY_OPTIONS = { weekday: 'short', month: 'short', day: 'numeric' };
-const timestampFmt = new Intl.DateTimeFormat('en-US', {
-  timeZone: RESORT_TIME_ZONE, ...DAY_OPTIONS, hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
-});
-const dayFmt = new Intl.DateTimeFormat('en-US', { timeZone: RESORT_TIME_ZONE, ...DAY_OPTIONS });
 const outlookFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...DAY_OPTIONS });
-const hourFmt = new Intl.DateTimeFormat('en-US', { timeZone: RESORT_TIME_ZONE, hour: 'numeric' });
-const shortDayHourFmt = new Intl.DateTimeFormat('en-US', {
-  timeZone: RESORT_TIME_ZONE, weekday: 'short', hour: 'numeric',
-});
 const numFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 const intFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const CACHE_TTL_MS = 15 * 60_000;
@@ -43,7 +36,7 @@ const LAYER_LABELS = {
   total: 'Total snowfall',
   depth: 'Snow depth (NOHRSC)',
   freeze: '0°C freezing level vs terrain',
-  precip: 'Liquid precipitation',
+  precip: 'Total precipitation (water equivalent)',
   temp: 'Air temperature (2 m)',
   wind: 'Wind speed & direction',
   cloud: 'Cloud cover',
@@ -88,7 +81,7 @@ function formatElev(m, metric) {
 
 function normalizeInitialLayer(initial) {
   if (!initial || initial === 'forecast') return 'total';
-  if (LAYER_LABELS[initial]) return initial;
+  if (Object.hasOwn(LAYER_LABELS, initial)) return initial;
   return 'total';
 }
 
@@ -96,6 +89,7 @@ export function createSnowOverlay({
   bounds,
   resortBounds,
   rockUrl,
+  timeZone = RESORT_TIME_ZONE,
   elevationAt,
   slopeAt,
   toMap,
@@ -109,18 +103,27 @@ export function createSnowOverlay({
   initialDaily,
 }) {
   const $ = id => document.getElementById(id);
+  const timestampFmt = new Intl.DateTimeFormat('en-US', {
+    timeZone, ...DAY_OPTIONS, hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+  });
+  const dayFmt = new Intl.DateTimeFormat('en-US', { timeZone, ...DAY_OPTIONS });
+  const hourFmt = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric' });
+  const localHourFmt = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', timeZoneName: 'short' });
+  const shortDayHourFmt = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', hour: 'numeric' });
 
   let active = normalizeInitialLayer(initial);
-  let activeModel = MAP_MODELS[initialModel]
+  let activeModel = Object.hasOwn(MAP_MODELS, initialModel)
     ? initialModel
     : initialDaily ? 'gfs_global' : FORECAST_MODEL;
   let activeHorizon = initialHorizon || (initialDaily ? '14d' : (MAP_MODELS[activeModel].horizons.at(-1)?.id || '72h'));
   let timeMode = 'window'; // 'window' | 'cumulative' | 'step'
   let data = null;
   let point = null;
+  let pointName = null;
   let scale = null;
   let rasterOverlay = null;
   let requestId = 0;
+  let compareRequestId = 0;
   let times = [];
   let end = null;
 
@@ -133,6 +136,8 @@ export function createSnowOverlay({
   let rockHitContext = null;
   let satPromise = null;
   let rockPromise = null;
+  let radarPromise = null;
+  let contextRequestId = 0;
 
   const forecastLayerActive = () => !['depth', 'terrain'].includes(active);
   const usesHourlyInstant = () => ['freeze', 'temp', 'wind', 'cloud'].includes(active);
@@ -172,18 +177,15 @@ export function createSnowOverlay({
 
   function activeHourlyTimestamp() {
     if (!data?.endTimes?.length) return null;
-    if (usesHourlyInstant() || (!isDailyHorizon() && timeMode !== 'window')) {
-      return data.endTimes[Number($('snow-hour').value)] ?? data.endTimes[0];
-    }
-    return data.endTimes[0];
+    if (usesHourlyInstant() || (!isDailyHorizon() && timeMode !== 'window')) return end ?? null;
+    return firstForecastHour(data);
   }
 
   function windowValueFor(cell, mapKey, dailyKey, horizonSpec) {
     if (!cell || !data) return null;
     if (horizonSpec.type === 'hours') {
       const h = horizonSpec.value;
-      if (!data.endTimes.length || data.endTimes.length < h) return null;
-      return totalMapRange(cell[mapKey], data.endTimes[0] + (h - 1) * HOUR, h);
+      return totalMapRange(cell[mapKey], firstForecastHour(data) + (h - 1) * HOUR, h);
     }
     return totalDailyMapRange(cell[dailyKey], data.dates, horizonSpec.value);
   }
@@ -235,32 +237,39 @@ export function createSnowOverlay({
 
   async function updateContextOverlays() {
     const status = $('context-status');
+    const ticket = ++contextRequestId;
     const tasks = [];
     if (satVisible() && !satellite) {
-      satPromise ??= fetchSatelliteContext(bounds).then(res => { satellite = res; });
+      satPromise ??= fetchSatelliteContext(bounds).then(res => { satellite = res; })
+        .finally(() => { satPromise = null; });
       tasks.push(satPromise);
     }
-    if (radarVisible() && (!radar || Date.now() - radar.retrievedAt > RADAR_TTL_MS)) {
-      tasks.push(fetchRadarContext(bounds).then(res => { radar = res; }));
+    if (radarVisible() && (!radar?.available || Date.now() - radar.retrievedAt > RADAR_TTL_MS)) {
+      radarPromise ??= fetchRadarContext(bounds).then(res => {
+        radar?.image?.close();
+        radar = res;
+      }).finally(() => { radarPromise = null; });
+      tasks.push(radarPromise);
     }
     if (rockVisible() && !rocks) {
       rockPromise ??= fetch(rockUrl)
         .then(r => { if (!r.ok) throw new Error('Rock unavailable'); return r.json(); })
         .then(prepareRockGeometry)
         .then(res => { rocks = res; })
-        .catch(() => { rocks = null; });
+        .finally(() => { rockPromise = null; });
       tasks.push(rockPromise);
     }
     if (tasks.length) {
-      status.textContent = 'Updating live context overlays…';
+      status.textContent = 'Loading map context…';
       await Promise.allSettled(tasks);
     }
+    if (ticket !== contextRequestId) return;
 
     const parts = [];
     if (radarVisible()) {
       if (!radar?.available) parts.push('NOAA MRMS radar unavailable');
-      else if (radar.hasEchoes) parts.push(`NOAA MRMS radar · ${timestampFmt.format(radar.retrievedAt)}`);
-      else parts.push('NOAA MRMS radar · No precipitation echoes');
+      else if (radar.hasEchoes) parts.push(`NOAA MRMS radar · retrieved ${timestampFmt.format(radar.retrievedAt)}`);
+      else parts.push('NOAA MRMS radar · Blank image over this map');
     }
     if (satVisible()) {
       if (satellite) {
@@ -328,7 +337,7 @@ export function createSnowOverlay({
 
     for (const cell of data.cells) {
       const value = valueFor(cell);
-      const rgba = overlayRgba(kind, value);
+      const rgba = overlayRgba(kind, value, scale?.range);
       if (!rgba) continue;
       validCount++;
       const py = rows - 1 - cell.row;
@@ -474,9 +483,9 @@ export function createSnowOverlay({
       const row = document.createElement('div');
       row.className = 'freeze-legend';
       [
-        ['#3e9eda', 'Snow (>0°C above)'],
-        ['#f5c630', '0°C Line'],
-        ['#d86644', 'Warm (<0°C below)'],
+        ['#3e9eda', 'Above freezing elevation'],
+        ['#f5c630', 'Near 0°C'],
+        ['#d86644', 'Below freezing elevation'],
       ].forEach(([c, label]) => {
         const item = document.createElement('span');
         const sw = document.createElement('i');
@@ -485,52 +494,48 @@ export function createSnowOverlay({
         row.append(item);
       });
       colors.append(row);
-      unitNote.textContent = 'Provider 0°C elevation on USGS DEM';
+      unitNote.textContent = data.cells.some(cell => Number.isFinite(valueFor(cell)))
+        ? 'Provider 0°C elevation on USGS terrain · Precipitation type can vary'
+        : 'No freezing-level data from this model at this hour';
       return;
     }
 
     const scaleKey = active === 'total' ? 'snow' : active;
-    const spec = OVERLAY_SCALES[scaleKey];
+    const range = scale?.range;
+    if (!range) {
+      unitNote.textContent = `${LAYER_LABELS[active]} unavailable for this window`;
+      return;
+    }
+
+    const formatValue = value => {
+      if (active === 'total') return snowWithUnits(value);
+      if (active === 'precip') return formatPrecip(value, useMetric());
+      if (active === 'temp') return formatTemp(value, useMetric());
+      if (active === 'wind') return formatWind(value, useMetric());
+      return Math.round(value) + '%';
+    };
+    const stops = overlayStops(scaleKey, range);
+    const low = stops[0].at, high = stops.at(-1).at;
     const bar = document.createElement('div');
     bar.className = 'snow-gradient';
-    const stops = spec.stops.map(s => rgbaString([s.rgba[0], s.rgba[1], s.rgba[2], 235]));
-    bar.style.background = `linear-gradient(90deg, ${stops.join(', ')})`;
+    if (low === high) {
+      bar.style.background = rgbaString([ ...stops[0].rgba.slice(0, 3), 235 ]);
+    } else {
+      const gradient = stops.map(({ at, rgba }) =>
+        `${rgbaString([ ...rgba.slice(0, 3), 235 ])} ${100 * (at - low) / (high - low)}%`);
+      bar.style.background = `linear-gradient(90deg, ${gradient.join(', ')})`;
+    }
     const labels = document.createElement('div');
     labels.className = 'snow-gradient-labels';
-
-    let tickLabels = [];
-    if (scaleKey === 'snow') {
-      tickLabels = useMetric() ? ['0', '3', '15', '30', '60', '90+ cm'] : ['0', '1"', '6"', '12"', '24"', '36"+'];
-    } else if (scaleKey === 'precip') {
-      tickLabels = useMetric() ? ['0', '6', '20', '50', '100+ mm'] : ['0', '0.25"', '0.8"', '2"', '4"+'];
-    } else if (scaleKey === 'temp') {
-      tickLabels = useMetric() ? ['-18°', '-3°', '0°', '8°', '15°C'] : ['0°', '27°', '32°', '46°', '59°F'];
-    } else if (scaleKey === 'wind') {
-      tickLabels = useMetric() ? ['0', '5', '11', '18', '25 m/s'] : ['0', '11', '25', '40', '56 mph'];
-    } else if (scaleKey === 'cloud') {
-      tickLabels = ['0%', '25%', '60%', '100%'];
+    const tickCount = low === high ? 1 : 4;
+    for (let i = 0; i < tickCount; i++) {
+      const tick = document.createElement('span');
+      tick.textContent = formatValue(low + (high - low) * i / Math.max(1, tickCount - 1));
+      labels.append(tick);
     }
-    tickLabels.forEach(t => {
-      const s = document.createElement('span');
-      s.textContent = t;
-      labels.append(s);
-    });
     colors.append(bar, labels);
-
-    const range = scale?.range;
-    if (range) {
-      const fmtRange = v => {
-        if (active === 'total') return snowWithUnits(v);
-        if (active === 'precip') return formatPrecip(v, useMetric());
-        if (active === 'temp') return formatTemp(v, useMetric());
-        if (active === 'wind') return formatWind(v, useMetric());
-        if (active === 'cloud') return Math.round(v) + '%';
-        return String(v);
-      };
-      unitNote.textContent = `Map range: ${fmtRange(range[0])} – ${fmtRange(range[1])}`;
-    } else {
-      unitNote.textContent = `${LAYER_LABELS[active]} unavailable in this model`;
-    }
+    unitNote.textContent = range[0] === range[1] ? `Resort range: ${formatValue(range[0])}`
+      : `Resort range: ${formatValue(range[0])} – ${formatValue(range[1])}`;
   }
 
   function renderHorizons(cell) {
@@ -551,7 +556,7 @@ export function createSnowOverlay({
         activeHorizon = h.id;
         timeMode = 'window';
         if (!forecastLayerActive()) setLayer('total');
-        else syncViewAfterControl();
+        else syncViewAfterControl(true);
       });
       return btn;
     });
@@ -591,10 +596,7 @@ export function createSnowOverlay({
       v.textContent = snowWithUnits(snowM);
       btn.append(k, el, v);
       btn.addEventListener('click', () => {
-        point = [cell.lon, cell.lat];
-        setSampledPoint(point);
-        updateUI();
-        redraw();
+        selectPoint(cell.lon, cell.lat, true);
       });
       return btn;
     }));
@@ -619,7 +621,7 @@ export function createSnowOverlay({
 
     const spec = currentHorizonSpec();
     const placeText = point
-      ? `Spot · ${formatElev(elevationAt(...point), useMetric())}`
+      ? `${pointName || 'Spot'} · ${formatElev(elevationAt(...point), useMetric())}`
       : (cell ? `Center · ${formatElev(cell.elevation, useMetric())}` : 'Mountain center');
     $('hero-place').textContent = placeText;
 
@@ -652,15 +654,9 @@ export function createSnowOverlay({
     $('hero-total').textContent = snowWithUnits(headlineSnow);
 
     const subParts = [];
-    if (Number.isFinite(headlinePrecip)) subParts.push(`${formatPrecip(headlinePrecip, useMetric())} liquid`);
+    if (Number.isFinite(headlinePrecip)) subParts.push(`${formatPrecip(headlinePrecip, useMetric())} water equivalent`);
     const slr = snowLiquidRatio(headlineSnow, headlinePrecip);
-    if (Number.isFinite(slr)) subParts.push(`~${Math.round(slr)}:1 implied ratio`);
-    if (cell && data?.endTimes?.length) {
-      const horizonHrs = spec.type === 'hours' ? spec.value : Math.min(72, data.endTimes.length);
-      const slice = data.endTimes.slice(0, horizonHrs);
-      const gusts = slice.map(t => cell.gustByEnd?.get(t)).filter(Number.isFinite);
-      if (gusts.length) subParts.push(`peak gust ${formatWind(Math.max(...gusts), useMetric())}`);
-    }
+    if (Number.isFinite(slr)) subParts.push(`~${Math.round(slr)}:1 snow to total precip.`);
     $('hero-sub').textContent = subParts.join(' · ') || (data ? 'Select a spot on the map' : 'Loading forecast…');
 
     renderHorizons(cell);
@@ -673,10 +669,10 @@ export function createSnowOverlay({
     const terrainElevM = elevationAt(...pos);
     const slopeDeg = slopeAt ? slopeAt(...pos) : null;
 
-    $('spot-title').textContent = point ? 'Selected map spot' : 'Mountain center';
+    $('spot-title').textContent = point ? pointName || 'Selected map spot' : 'Mountain center';
     $('spot-elev').textContent = formatElev(terrainElevM, useMetric())
       + (Number.isFinite(slopeDeg) ? ` terrain · ${slopeDeg.toFixed(0)}° slope` : '')
-      + (cell ? ` · Sample ${formatElev(cell.elevation, useMetric())}` : '');
+      + (Number.isFinite(cell?.elevation) ? ` · Sample ${formatElev(cell.elevation, useMetric())}` : '');
     $('spot-reset').hidden = !point;
 
     const metrics = [];
@@ -695,7 +691,7 @@ export function createSnowOverlay({
       const cloud = t ? cell.cloudByEnd?.get(t) : null;
 
       metrics.push([`${spec.label} snow`, snowWithUnits(snowWindow)]);
-      metrics.push([`${spec.label} liquid`, formatPrecip(precipWindow, useMetric())]);
+      metrics.push([`${spec.label} precip. (water eq.)`, formatPrecip(precipWindow, useMetric())]);
       metrics.push(['Air temp', formatTemp(temp, useMetric())]);
       const windText = Number.isFinite(wind)
         ? `${formatWind(wind, useMetric())} ${compassDir(wdir)}${Number.isFinite(gust) ? ` (G ${formatWind(gust, useMetric())})` : ''}`
@@ -740,32 +736,32 @@ export function createSnowOverlay({
     }
     chart.hidden = false;
     const cell = cellAt(...activeSamplePoint());
-    const daily = isDailyHorizon() && !usesHourlyInstant();
+    const instant = usesHourlyInstant();
+    const daily = isDailyHorizon() && !instant;
+    document.querySelector('.mode-switch').hidden = instant;
     const spec = currentHorizonSpec();
-    const fullTimestamps = daily ? data.dates : data.endTimes;
     const idx = Number($('snow-hour').value);
-    const pageStart = !daily && fullTimestamps.length > 73 ? Math.floor(idx / 72) * 72 : 0;
-    const timestamps = !daily && fullTimestamps.length > 73
-      ? fullTimestamps.slice(pageStart, pageStart + 72)
-      : fullTimestamps;
+    const pageStart = daily ? 0 : Math.floor(idx / 24) * 24;
+    const timestamps = daily ? times : times.slice(pageStart, pageStart + 24);
+    const stepHours = timeMode === 'step' && !instant ? Number($('snow-period').value) : 1;
 
     const dateLabel = t => daily ? outlookFmt.format(new Date(t + 'T12:00:00Z')) : timestampFmt.format(t);
     const shortLabel = t => daily ? outlookFmt.format(new Date(t + 'T12:00:00Z')) : shortDayHourFmt.format(t);
     const values = timestamps.map(t => {
       if (!cell) return null;
       if (daily) return cell.snowfallByDate.get(t) ?? null;
-      return totalSnow(cell, t, 1);
+      return totalSnow(cell, t, stepHours);
     });
     const valid = values.filter(Number.isFinite);
     const maximum = valid.length ? Math.max(...valid) : 0;
 
-    $('snow-chart-title').textContent = daily ? 'Daily snowfall' : 'Hourly snowfall';
+    $('snow-chart-title').textContent = daily ? 'Daily snowfall' : stepHours === 1 ? 'Hourly snowfall' : `${stepHours}h snowfall`;
     $('snow-chart-max').textContent = valid.length ? `Peak ${snowWithUnits(maximum)}` : 'No snowfall series';
     $('snow-chart-start').textContent = timestamps.length ? shortLabel(timestamps[0]) : '';
     $('snow-chart-end').textContent = timestamps.length > 1 ? shortLabel(timestamps.at(-1)) : '';
 
     const windowCount = timeMode === 'window'
-      ? (daily ? spec.value : Math.min(fullTimestamps.length, spec.value))
+      ? (daily ? spec.value : Math.min(times.length, spec.value))
       : 0;
 
     const bars = $('snow-bars');
@@ -780,10 +776,10 @@ export function createSnowOverlay({
       bar.title = label;
       bar.setAttribute('aria-label', label);
 
-      const isSelected = timeMode !== 'window' && globalIdx === idx;
-      const inWindow = timeMode === 'window'
+      const isSelected = (instant || timeMode !== 'window') && globalIdx === idx;
+      const inWindow = !instant && (timeMode === 'window'
         ? globalIdx < windowCount
-        : timeMode === 'cumulative' && globalIdx <= idx;
+        : timeMode === 'cumulative' && globalIdx <= idx);
       bar.classList.toggle('in-window', inWindow);
       bar.setAttribute('aria-pressed', String(isSelected));
 
@@ -792,7 +788,7 @@ export function createSnowOverlay({
       bar.append(fill);
 
       bar.addEventListener('click', () => {
-        if (timeMode === 'window') timeMode = usesHourlyInstant() ? 'step' : 'cumulative';
+        if (!instant && timeMode === 'window') timeMode = 'cumulative';
         $('snow-hour').value = String(globalIdx);
         syncViewAfterControl(false);
         bars.children[i]?.focus({ preventScroll: true });
@@ -807,23 +803,25 @@ export function createSnowOverlay({
 
   function windowLabel() {
     if (!end) return 'No forecast window';
-    if (isDailyHorizon() && !usesHourlyInstant()) {
+    if (usesHourlyInstant()) return `Valid ${timestampFmt.format(end)}`;
+    if (isDailyHorizon()) {
       const d = outlookFmt.format(new Date(end + 'T12:00:00Z'));
       return timeMode === 'cumulative' ? `Through ${d}` : `${d} · Daily total`;
     }
     if (timeMode === 'cumulative' && data?.endTimes?.length) {
-      return `${shortDayHourFmt.format(data.endTimes[0])} → ${timestampFmt.format(end)}`;
+      return `${shortDayHourFmt.format(firstForecastHour(data) - HOUR)} → ${timestampFmt.format(end)}`;
     }
-    if (usesHourlyInstant()) return `Valid ${timestampFmt.format(end)}`;
     const hrs = Number($('snow-period').value);
     const start = end - hrs * HOUR;
     const day = dayFmt.format(start);
     if (day !== dayFmt.format(end)) return `${timestampFmt.format(start)} → ${timestampFmt.format(end)}`;
-    return `${day} · ${hourFmt.format(start)} – ${hourFmt.format(end)} PT`;
+    return `${day} · ${hourFmt.format(start)} – ${localHourFmt.format(end)}`;
   }
 
   function syncTimeline(reset = false) {
-    if (!data) {
+    if (!data || !forecastLayerActive()) {
+      times = [];
+      end = null;
       $('snow-time').hidden = true;
       return;
     }
@@ -831,13 +829,9 @@ export function createSnowOverlay({
     const daily = isDailyHorizon() && !hourlyRequired;
     const hrs = Number($('snow-period').value);
 
-    if (daily) {
-      times = data.dates;
-    } else if (timeMode === 'step' && !hourlyRequired) {
-      times = data.endTimes.filter(t => t - hrs * HOUR >= Math.floor(data.retrievedAt / HOUR) * HOUR);
-    } else {
-      times = data.endTimes;
-    }
+    times = timelineFrames(data, currentHorizonSpec(), {
+      instantaneous: hourlyRequired, mode: timeMode, stepHours: hrs,
+    });
 
     const slider = $('snow-hour');
     slider.max = String(Math.max(0, times.length - 1));
@@ -845,10 +839,11 @@ export function createSnowOverlay({
     slider.disabled = !times.length;
     end = times[Number(slider.value)];
 
-    const showSlider = timeMode !== 'window' || hourlyRequired;
+    const showSlider = times.length > 0 && (timeMode !== 'window' || hourlyRequired);
     $('snow-time').hidden = !showSlider;
     $('snow-period').hidden = daily || timeMode !== 'step' || hourlyRequired;
     $('snow-window').textContent = windowLabel();
+    slider.setAttribute('aria-valuetext', windowLabel());
     $('snow-prev').disabled = !Number(slider.value);
     $('snow-next').disabled = Number(slider.value) >= Number(slider.max);
   }
@@ -924,9 +919,10 @@ export function createSnowOverlay({
       data = cached;
       if (active === 'depth') {
         const age = Date.now() - data.validAt;
-        sourceLine(`Valid ${timestampFmt.format(data.validAt)}${age > 48 * HOUR ? ' · Older analysis' : ''}`);
+        const suffix = age > 48 * HOUR ? ' · Older analysis' : data.partial ? ' · Partial coverage' : '';
+        sourceLine(`Valid ${timestampFmt.format(data.validAt)}${suffix}`);
       } else {
-        sourceLine(`Retrieved ${timestampFmt.format(data.retrievedAt)} · Elevation-sampled (not model init time)`);
+        sourceLine(`Retrieved ${timestampFmt.format(data.retrievedAt)} · Elevation-adjusted model samples`);
       }
       syncViewAfterControl(resetSlider);
       return;
@@ -936,13 +932,14 @@ export function createSnowOverlay({
     rasterOverlay = null;
     scale = null;
     sourceLine('Loading latest data…');
+    syncTimeline(true);
     updateUI();
     redraw();
 
     try {
       const fetched = active === 'depth'
         ? await fetchSnowDepth(bounds)
-        : await fetchMapForecast(activeModel, bounds, elevationAt);
+        : await fetchMapForecast(activeModel, bounds, elevationAt, timeZone);
       if (ticket !== requestId) return;
       cache.set(cacheKey, fetched);
       data = fetched;
@@ -951,12 +948,18 @@ export function createSnowOverlay({
         const suffix = age > 48 * HOUR ? ' · Older analysis' : data.partial ? ' · Partial coverage' : '';
         sourceLine(`Valid ${timestampFmt.format(data.validAt)}${suffix}`);
       } else {
-        sourceLine(`Retrieved ${timestampFmt.format(data.retrievedAt)} · Elevation-sampled (not model init time)`);
+        sourceLine(`Retrieved ${timestampFmt.format(data.retrievedAt)} · Elevation-adjusted model samples`);
       }
       syncViewAfterControl(resetSlider);
     } catch (error) {
       if (ticket !== requestId) return;
-      sourceLine(`Data unavailable (${error?.message || 'request failed'}). Switch layer or retry.`);
+      sourceLine('Data unavailable. ');
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'source-retry';
+      retry.textContent = 'Retry';
+      retry.addEventListener('click', () => loadLayer(true));
+      $('snow-status').append(retry);
       syncTimeline(true);
       updateUI();
       redraw();
@@ -967,20 +970,23 @@ export function createSnowOverlay({
   async function refreshComparison(force = false) {
     const panel = $('compare-panel');
     if (!panel.open) return;
+    const ticket = ++compareRequestId;
     const pos = activeSamplePoint();
     const elev = Math.round(elevationAt(...pos));
-    const key = `${pos[0].toFixed(3)},${pos[1].toFixed(3)},${elev}`;
+    const key = `${pos[0].toFixed(5)},${pos[1].toFixed(5)},${elev}`;
     $('compare-meta').textContent = `${formatElev(elev, useMetric())} · ${pos[1].toFixed(3)}°, ${pos[0].toFixed(3)}°`;
 
     let rows = !force ? compareCache.get(key) : null;
     if (!rows || Date.now() - rows.retrievedAt > CACHE_TTL_MS) {
       $('compare-body').textContent = 'Fetching RRFS, NBM, GFS, and ECMWF for this spot…';
-      const fetched = await fetchSpotComparison(pos[0], pos[1], elev);
+      const fetched = await fetchSpotComparison(pos[0], pos[1], elev, timeZone);
       rows = { entries: fetched, retrievedAt: Date.now() };
       compareCache.set(key, rows);
     }
 
+    if (ticket !== compareRequestId || !panel.open) return;
     const table = document.createElement('table');
+    table.setAttribute('aria-label', `Model comparison in ${snowUnits()}`);
     table.className = 'compare-table';
     table.innerHTML = '<thead><tr><th>Model</th><th>24h</th><th>72h</th><th>7d</th><th>14d</th><th>Gust</th></tr></thead>';
     const tbody = document.createElement('tbody');
@@ -1022,13 +1028,7 @@ export function createSnowOverlay({
     document.querySelectorAll('[data-snow]').forEach(btn => {
       btn.setAttribute('aria-pressed', String(btn.dataset.snow === active));
     });
-    if (usesHourlyInstant() && timeMode === 'window') {
-      timeMode = 'step';
-    }
-    if (!usesHourlyInstant() && active === 'total' && !data?.endTimes?.length && isDailyHorizon()) {
-      timeMode = 'window';
-    }
-    loadLayer(false);
+    loadLayer(true);
   }
 
   function paintWindArrows(ctx) {
@@ -1168,6 +1168,15 @@ export function createSnowOverlay({
     return results;
   }
 
+  function selectPoint(lon, lat, mark, name = null) {
+    point = [lon, lat];
+    pointName = name;
+    if (mark) setSampledPoint(point);
+    updateUI();
+    redraw();
+    if ($('compare-panel').open) refreshComparison(false);
+  }
+
   // Event wiring
   document.querySelectorAll('[data-snow]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1181,7 +1190,7 @@ export function createSnowOverlay({
 
   document.querySelectorAll('#model-tabs [data-model]').forEach(btn => {
     btn.addEventListener('click', () => {
-      if (btn.dataset.model === activeModel) return;
+      if (btn.dataset.model === activeModel && data) return;
       activeModel = btn.dataset.model;
       if (!forecastLayerActive()) active = 'total';
       document.querySelectorAll('[data-snow]').forEach(b => {
@@ -1193,13 +1202,23 @@ export function createSnowOverlay({
 
   document.querySelectorAll('.mode-switch [data-mode]').forEach(btn => {
     btn.addEventListener('click', () => {
+      const previousEnd = end;
       timeMode = btn.dataset.mode;
-      syncViewAfterControl(false);
+      syncTimeline();
+      const idx = times.indexOf(previousEnd);
+      if (idx !== -1) $('snow-hour').value = String(idx);
+      syncViewAfterControl(idx === -1);
     });
   });
 
   $('snow-hour').addEventListener('input', () => syncViewAfterControl(false));
-  $('snow-period').addEventListener('change', () => syncViewAfterControl(false));
+  $('snow-period').addEventListener('change', () => {
+    const previousEnd = end;
+    syncTimeline();
+    const idx = times.indexOf(previousEnd);
+    if (idx !== -1) $('snow-hour').value = String(idx);
+    syncViewAfterControl(idx === -1);
+  });
   $('snow-prev').addEventListener('click', () => { $('snow-hour').stepDown(); syncViewAfterControl(false); });
   $('snow-next').addEventListener('click', () => { $('snow-hour').stepUp(); syncViewAfterControl(false); });
 
@@ -1238,19 +1257,23 @@ export function createSnowOverlay({
     }
   });
 
+  popover.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    popover.hidden = true;
+    moreBtn.setAttribute('aria-expanded', 'false');
+    moreBtn.focus();
+  });
+
   return {
     paint,
     cellLabels,
-    inspect(lon, lat) {
-      point = [lon, lat];
-      updateUI();
-      redraw();
-      if ($('compare-panel').open) refreshComparison(false);
-    },
+    inspect(lon, lat) { selectPoint(lon, lat, false); },
+    inspectResort(lon, lat, name) { selectPoint(lon, lat, true, name); },
     clearPoint() {
       point = null;
       updateUI();
       redraw();
+      if ($('compare-panel').open) refreshComparison(false);
     },
     active: () => active,
     model: () => activeModel,
@@ -1276,7 +1299,7 @@ export function createSnowOverlay({
         const suffix = timeMode === 'window' ? currentHorizonSpec().label : 'snow';
         return ` · ${snowWithUnits(value)} ${suffix}`;
       }
-      if (active === 'precip') return ` · ${formatPrecip(value, useMetric())} liquid`;
+      if (active === 'precip') return ` · ${formatPrecip(value, useMetric())} precip.`;
       if (active === 'freeze') return ` · 0°C @ ${formatElev(value, useMetric())}`;
       if (active === 'temp') return ` · ${formatTemp(value, useMetric())}`;
       if (active === 'wind') {

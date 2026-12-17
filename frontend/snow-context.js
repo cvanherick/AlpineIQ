@@ -5,7 +5,9 @@ const NOAA_RADAR_EXPORT = 'https://mapservices.weather.noaa.gov/eventdriven/rest
 
 async function fetchVisiblePng(url, timeoutMs = 9000, minBrightness = 12) {
   const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
-  if (!response.ok || !response.headers.get('Content-Type')?.includes('image/png')) return null;
+  if (!response.ok || !response.headers.get('Content-Type')?.includes('image/png')) {
+    throw new Error('Imagery service unavailable');
+  }
   const image = await createImageBitmap(await response.blob());
   // WMS/ArcGIS layers can return an empty transparent or blank dark frame.
   const canvas = document.createElement('canvas');
@@ -40,21 +42,24 @@ export async function fetchSatelliteContext(bounds) {
 }
 
 export async function fetchRadarContext(bounds) {
+  const [west, south, east, north] = bounds;
+  const width = 640;
+  // ArcGIS adjusts the bounds if the requested aspect ratio does not match.
+  const height = Math.max(1, Math.round(width * (north - south) / (east - west)));
   const parameters = new URLSearchParams({
     bbox: bounds.join(','),
     bboxSR: '4326',
     imageSR: '4326',
-    layers: 'show:0',
-    size: '640,480',
+    layers: 'show:3',
+    size: `${width},${height}`,
     format: 'png32',
     transparent: 'true',
     f: 'image',
   });
-  const retrievedAt = Date.now();
   try {
     const image = await fetchVisiblePng(NOAA_RADAR_EXPORT + '?' + parameters, 9000, 1);
-    return { available: true, hasEchoes: Boolean(image), image, retrievedAt };
+    return { available: true, hasEchoes: Boolean(image), image, retrievedAt: Date.now() };
   } catch {
-    return { available: false, hasEchoes: false, image: null, retrievedAt };
+    return { available: false, image: null, retrievedAt: Date.now() };
   }
 }

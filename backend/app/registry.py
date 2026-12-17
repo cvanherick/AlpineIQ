@@ -1,9 +1,8 @@
-"""Sourced Tahoe resort metadata and forecast locations.
+"""Sourced resort metadata and forecast locations.
 
 Season status and published elevation facts are recorded separately from
-forecast point metadata. Only Palisades Tahoe has forecast points in this
-vertical slice; all other resorts remain unavailable until representative
-coordinates and elevation inputs have suitable provenance.
+forecast point metadata. Available forecasts have representative coordinates
+with elevation provenance.
 """
 
 from __future__ import annotations
@@ -11,7 +10,8 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
-REGISTRY_REVIEWED_AT = "2026-12-11"
+REGISTRY_REVIEWED_AT = "2026-12-16"
+TAHOE_REVIEWED_AT = "2026-12-11"
 STATUS_LABELS = {
     "open_for_2026_27_season": "Open for 2026/27 season",
     "closed_for_2026_27_season": "Closed for 2026/27 season",
@@ -113,7 +113,7 @@ def _resort(
         "state": state,
         "forecast_available": False,
         "operating_status": "open_for_2026_27_season",
-        "status_checked_at": REGISTRY_REVIEWED_AT,
+        "status_checked_at": TAHOE_REVIEWED_AT,
         "status_source_url": status_url,
         "daily_conditions_url": conditions_url,
         "website": website,
@@ -127,11 +127,41 @@ def _resort(
             "resort_facts": elevation_url,
         },
         "locations": [],
-        "metadata_reviewed_at": REGISTRY_REVIEWED_AT,
+        "metadata_reviewed_at": TAHOE_REVIEWED_AT,
         "unavailable_reason": (
             "Season status and available resort statistics are recorded. Forecasts are pending "
             "a representative point with authoritative coordinates and elevation provenance."
         ),
+        **extra,
+    }
+
+
+_DEM_SOURCE = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+
+
+def _lift_point(
+    point_id: str, name: str, node: int, latitude: float, longitude: float, elevation_m: float,
+) -> dict[str, Any]:
+    return {
+        "id": point_id, "name": name, "latitude": latitude, "longitude": longitude,
+        "elevation_m": elevation_m,
+        "coordinate_source_url": f"https://www.openstreetmap.org/node/{node}",
+        "elevation_source_url": _DEM_SOURCE,
+        "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+    }
+
+
+def _atlas_resort(
+    slug: str, name: str, state: str, region: str, timezone: str, report: str,
+    locations: list[dict[str, Any]], **extra: Any,
+) -> dict[str, Any]:
+    base = locations[0]
+    return {
+        "slug": slug, "name": name, "state": state, "region": region, "timezone": timezone,
+        "forecast_available": True, "operating_status": "not_verified",
+        "daily_conditions_url": report,
+        "coordinates": {key: base[key] for key in ("latitude", "longitude")},
+        "locations": locations, "metadata_reviewed_at": REGISTRY_REVIEWED_AT,
         **extra,
     }
 
@@ -144,7 +174,7 @@ _RESORTS: list[dict[str, Any]] = [
         "state": "California",
         "forecast_available": True,
         "operating_status": "open_for_2026_27_season",
-        "status_checked_at": REGISTRY_REVIEWED_AT,
+        "status_checked_at": TAHOE_REVIEWED_AT,
         "status_source_url": PALISADES_SOURCES["season_status"],
         "daily_conditions_url": PALISADES_SOURCES["daily_conditions"],
         "website": "https://www.palisadestahoe.com/",
@@ -159,7 +189,11 @@ _RESORTS: list[dict[str, Any]] = [
             "The Granite Chief forecast point is 9,006 ft; these refer to different points."
         ),
         "sources": PALISADES_SOURCES,
-        "locations": _PALISADES_LOCATIONS,
+        "locations": [
+            *_PALISADES_LOCATIONS,
+            _lift_point("alpine-base", "Alpine Meadows · Summit Six base", 90076614, 39.1636117, -120.2392678, 2114),
+            _lift_point("alpine-upper", "Alpine Meadows · Summit Six upper terminal", 90076619, 39.1507755, -120.2482237, 2588.9),
+        ],
         "metadata_reviewed_at": REGISTRY_REVIEWED_AT,
     },
     _resort(
@@ -168,11 +202,6 @@ _RESORTS: list[dict[str, Any]] = [
         PALISADES_SOURCES["resort_facts"], 6835, 8637, "Ward Peak",
         area_of="palisades-tahoe",
         resort_note="Alpine Meadows operates as an area of Palisades Tahoe.",
-    ),
-    _resort(
-        "sierra-at-tahoe", "Sierra-at-Tahoe", "California", "https://sierraattahoe.com/",
-        "https://sierraattahoe.com/hours-of-operation/", "https://sierraattahoe.com/hours-of-operation/",
-        "https://sierraattahoe.com/maps-and-stats/", 6640, 8852,
     ),
     _resort(
         "sugar-bowl", "Sugar Bowl", "California", "https://www.sugarbowl.com/",
@@ -227,6 +256,75 @@ _RESORTS: list[dict[str, Any]] = [
         "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status",
         "https://www.northstarcalifornia.com/the-mountain/about-the-mountain/mountain-info.aspx",
         6330, 8610, "highest point",
+    ),
+    _atlas_resort(
+        "sierra-at-tahoe", "Sierra-at-Tahoe", "California", "Lake Tahoe", "America/Los_Angeles",
+        "https://sierraattahoe.com/hours-of-operation/", [
+            _lift_point("base", "Grandview Express base", 460268548, 38.8005846, -120.079025, 2212.8),
+            _lift_point("summit", "Grandview Express upper terminal", 460268549, 38.7954853, -120.063306, 2695.3),
+        ],
+        website="https://sierraattahoe.com/",
+        operating_status="open_for_2026_27_season",
+        status_checked_at=TAHOE_REVIEWED_AT,
+        status_source_url="https://sierraattahoe.com/hours-of-operation/",
+        published_elevations=_published_elevations(6640, 8852, "https://sierraattahoe.com/maps-and-stats/"),
+        sources={
+            "season_status": "https://sierraattahoe.com/hours-of-operation/",
+            "daily_conditions": "https://sierraattahoe.com/hours-of-operation/",
+            "resort_facts": "https://sierraattahoe.com/maps-and-stats/",
+        },
+    ),
+    _atlas_resort(
+        "mammoth-mountain", "Mammoth Mountain", "California", "Eastern Sierra", "America/Los_Angeles",
+        "https://www.mammothmountain.com/on-the-mountain/mountain-report", [
+            _lift_point("base", "Main Lodge · Panorama Gondola base", 96939620, 37.6510607, -119.037773, 2712.6),
+            _lift_point("mid", "Panorama Gondola middle station", 96939622, 37.6424998, -119.030367, 2931.9),
+            _lift_point("summit", "Panorama Gondola upper terminal", 96939624, 37.6306485, -119.033229, 3361.8),
+        ],
+    ),
+    _atlas_resort(
+        "mt-bachelor", "Mt. Bachelor", "Oregon", "Central Oregon", "America/Los_Angeles",
+        "https://www.mtbachelor.com/the-mountain/mountain-report/", [
+            _lift_point("base", "West Village · Pine Marten base", 8789706920, 44.0020176, -121.6788061, 1941.5),
+            _lift_point("mid", "Pine Marten upper terminal", 481019563, 43.9904053, -121.6860262, 2357.1),
+            _lift_point("summit", "Summit Express upper terminal", 481019531, 43.9775738, -121.685874, 2726.9),
+        ],
+    ),
+    _atlas_resort(
+        "brighton", "Brighton", "Utah", "Big Cottonwood Canyon", "America/Denver",
+        "https://www.brightonresort.com/conditions", [
+            _lift_point("base", "Crest 6 base", 12086516307, 40.5971851, -111.5844257, 2678.1),
+            _lift_point("summit", "Great Western Express upper terminal", 12086516351, 40.5926076, -111.5616197, 3183.9),
+        ],
+    ),
+    _atlas_resort(
+        "solitude", "Solitude", "Utah", "Big Cottonwood Canyon", "America/Denver",
+        "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps", [
+            _lift_point("base", "Moonbeam Express base", 1510801216, 40.6235642, -111.598279, 2469.2),
+            _lift_point("summit", "Summit Express upper terminal", 12095742217, 40.5988693, -111.6064411, 3051),
+        ],
+    ),
+    _atlas_resort(
+        "deer-valley", "Deer Valley", "Utah", "Park City", "America/Denver",
+        "https://www.deervalley.com/explore-the-mountain/mountain-report", [
+            _lift_point("base", "Snow Park · Carpenter Express base", 427143562, 40.6376337, -111.4793029, 2200.2),
+            _lift_point("mid", "Silver Lake · Sterling Express base", 427109028, 40.6211502, -111.4886541, 2478.1),
+            _lift_point("summit", "Empire Express upper terminal", 429425958, 40.6123779, -111.5275309, 2911.3),
+        ],
+    ),
+    _atlas_resort(
+        "alta", "Alta", "Utah", "Little Cottonwood Canyon", "America/Denver",
+        "https://www.alta.com/status", [
+            _lift_point("base", "Wildcat base · Collins lift", 12086601660, 40.5879626, -111.637994, 2603.8),
+            _lift_point("summit", "Sugarloaf upper terminal", 1509814217, 40.567215, -111.628372, 3215.4),
+        ],
+    ),
+    _atlas_resort(
+        "snowbird", "Snowbird", "Utah", "Little Cottonwood Canyon", "America/Denver",
+        "https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/", [
+            _lift_point("base", "Snowbird Center · Aerial Tram base", 83516850, 40.5810051, -111.656343, 2466.7),
+            _lift_point("summit", "Hidden Peak · Aerial Tram upper terminal", 12099818211, 40.5610538, -111.6452194, 3342.1),
+        ],
     ),
 ]
 

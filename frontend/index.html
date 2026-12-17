@@ -17,7 +17,7 @@
   </a>
   <nav class="site-nav" aria-label="Main navigation">
     <a class="active" href="./">Snow Map</a>
-    <a href="weather.html">Model Lab</a>
+    <a href="weather.html" data-forecast-link>Snowfall Forecast</a>
   </nav>
   <button id="units" type="button" title="Toggle Imperial / Metric units">°F · in · ft</button>
 </header>
@@ -28,18 +28,26 @@
       <option value="palisades">Palisades Tahoe</option>
       <option value="sierra">Sierra-at-Tahoe</option>
       <option value="mammoth">Mammoth Mountain</option>
+      <option value="bachelor">Mt. Bachelor</option>
+      <option value="salt-lake-city">Salt Lake City</option>
     </select>
     <div class="mountain-sub">
       <span id="mountain-meta">Sierra Nevada · 5 m USGS DEM</span>
       <a id="resort-site" href="https://www.palisadestahoe.com/mountain-report" target="_blank" rel="noreferrer">Mountain report ↗</a>
     </div>
+    <label id="resort-jump-control" hidden>
+      Focus resort
+      <select id="resort-jump">
+        <option value="">All resorts</option>
+      </select>
+    </label>
   </div>
 
   <section id="snow-hero" aria-label="Snowfall forecast summary">
     <div id="model-tabs" class="segmented" role="group" aria-label="Forecast model">
       <button type="button" data-model="ncep_rrfs_conus" aria-pressed="true">RRFS<span>3 km · 72h</span></button>
       <button type="button" data-model="ncep_nbm_conus" aria-pressed="false">NBM<span>2.5 km · 10d</span></button>
-      <button type="button" data-model="gfs_global" aria-pressed="false">GFS<span>0.25° · 14d</span></button>
+      <button type="button" data-model="gfs_global" aria-pressed="false">GFS<span>Global · 14d</span></button>
       <button type="button" data-model="ecmwf_ifs025" aria-pressed="false">ECMWF<span>0.25° · 14d</span></button>
     </div>
 
@@ -60,7 +68,7 @@
 
     <div class="hero-card" id="depth-card" hidden>
       <div class="hero-top">
-        <span class="hero-kicker">OBSERVED / MODELED DEPTH</span>
+        <span class="hero-kicker">ESTIMATED SNOW DEPTH</span>
         <span class="hero-place">NOAA NOHRSC · ~1 km</span>
       </div>
       <div class="hero-value-row">
@@ -78,8 +86,8 @@
         </div>
         <div class="mode-switch" role="group" aria-label="Timeline mode">
           <button type="button" data-mode="window" aria-pressed="true">Total</button>
-          <button type="button" data-mode="cumulative" aria-pressed="false">Scrub</button>
-          <button type="button" data-mode="step" aria-pressed="false">Step</button>
+          <button type="button" data-mode="cumulative" aria-pressed="false">To Time</button>
+          <button type="button" data-mode="step" aria-pressed="false">Interval</button>
         </div>
       </div>
       <div id="snow-bars" role="group" aria-label="Snowfall intervals"></div>
@@ -129,7 +137,7 @@
   <div id="context-status" role="status"></div>
   <footer>
     Forecasts are provider downscaling, not trail-scale validation or safety advice ·
-    <a href="weather.html">Point Forecast &amp; Archive ↗</a>
+    <a href="weather.html" data-forecast-link>Resort forecast ↗</a>
   </footer>
 </aside>
 
@@ -155,7 +163,7 @@
           <button type="button" data-snow="total" aria-pressed="true">Total Snow</button>
           <button type="button" data-snow="depth" aria-pressed="false">Snow Depth</button>
           <button type="button" data-snow="freeze" aria-pressed="false">Freezing Lvl</button>
-          <button type="button" data-snow="precip" aria-pressed="false">Liquid Precip</button>
+          <button type="button" data-snow="precip" aria-pressed="false">Total Precip</button>
           <button type="button" data-snow="temp" aria-pressed="false">Temperature</button>
           <button type="button" data-snow="wind" aria-pressed="false">Wind &amp; Gusts</button>
           <button type="button" data-snow="cloud" aria-pressed="false">Cloud Cover</button>

@@ -1,5 +1,6 @@
 import { createTerrain3D } from './terrain-3d.js';
 import { createSnowOverlay } from './snow-overlay.js';
+import { fetchResortRegistry } from './api.js';
 
 const $ = id => document.getElementById(id);
 const mountain = $('mountain');
@@ -15,21 +16,45 @@ const resortMeta = {
   palisades: {
     subtitle: 'Olympic Valley & Alpine Meadows · 6,200–9,050 ft',
     site: 'https://www.palisadestahoe.com/mountain-report',
+    forecast: 'palisades-tahoe',
   },
   sierra: {
     subtitle: 'Tahoe South · 6,640–8,852 ft',
     site: 'https://sierraattahoe.com/hours-of-operation/',
+    forecast: 'sierra-at-tahoe',
   },
   mammoth: {
     subtitle: 'Eastern Sierra · 7,953–11,053 ft',
     site: 'https://www.mammothmountain.com/',
+    forecast: 'mammoth-mountain',
+  },
+  bachelor: {
+    subtitle: 'Central Oregon · Cascade Range',
+    site: 'https://www.mtbachelor.com/the-mountain/mountain-report/',
+    forecast: 'mt-bachelor',
+  },
+  'salt-lake-city': {
+    subtitle: 'Utah · Wasatch Range',
+    site: 'https://www.skiutah.com/snowreport/',
+    linkLabel: 'Utah snow report ↗',
+    timeZone: 'America/Denver',
+    forecast: 'brighton',
+    resorts: ['brighton', 'solitude', 'deer-valley', 'alta', 'snowbird'],
   },
 };
 
-if (resortMeta[mountain.value]) {
-  $('mountain-meta').textContent = resortMeta[mountain.value].subtitle;
-  $('resort-site').href = resortMeta[mountain.value].site;
+const mountainMeta = resortMeta[mountain.value];
+$('mountain-meta').textContent = mountainMeta.subtitle;
+$('resort-site').href = mountainMeta.site;
+if (mountainMeta.linkLabel) $('resort-site').textContent = mountainMeta.linkLabel;
+
+function setForecastLinks(slug) {
+  for (const link of document.querySelectorAll('[data-forecast-link]')) {
+    link.href = 'weather.html?' + new URLSearchParams({ resort: slug });
+  }
 }
+setForecastLinks(mountainMeta.forecast);
+mountain.onchange = () => location.assign('?' + new URLSearchParams({ mountain: mountain.value }));
 
 const canvas = $('map');
 const ctx = canvas.getContext('2d');
@@ -44,6 +69,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rgb = hex => hex.slice(1).match(/../g).map(c => parseInt(c, 16));
 
 let metric = false;
+try { metric = localStorage.getItem('alpineiq:units') === 'metric'; } catch {}
+const unitLabel = () => metric ? '°C · cm · m' : '°F · in · ft';
+$('units').textContent = unitLabel();
 let layer = 0;
 
 const elev = m => Math.round(metric ? m : m * 3.28084).toLocaleString('en-US') + (metric ? ' m' : ' ft');
@@ -56,14 +84,18 @@ async function get(file) {
     : new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
-Promise.all(['relief.json', 'ski.json', 'height.bin'].map(get))
+const atlasResorts = mountainMeta.resorts ? fetchResortRegistry({ staticMode: true }).then(registry =>
+  mountainMeta.resorts.map(slug => registry.find(resort => resort.slug === slug)).filter(Boolean),
+).catch(error => { console.warn('Could not load resort locations', error); return []; }) : [];
+
+Promise.all([...['relief.json', 'ski.json', 'height.bin'].map(get), atlasResorts])
   .then(init)
   .catch(error => {
     console.error(error);
     $('cursor').textContent = 'Terrain failed to load. Refresh to retry.';
   });
 
-function init([meta, features, buffer]) {
+function init([meta, features, buffer, resorts]) {
   const { width: w, height: h, west, north, dx, dy } = meta;
   const mx = 111320 * dx * Math.cos((north - h * dy / 2) * Math.PI / 180);
   const my = 111000 * dy;
@@ -111,6 +143,7 @@ function init([meta, features, buffer]) {
     bounds,
     resortBounds,
     rockUrl: root + 'rock.json',
+    timeZone: mountainMeta.timeZone,
     toMap,
     elevationAt: (lon, lat) => altitude(toMap(lon, lat)),
     slopeAt: (lon, lat) => angle[index(...toMap(lon, lat))],
@@ -191,7 +224,10 @@ function init([meta, features, buffer]) {
       { name: 'Olympic Valley', point: connector.xy.reduce((n, p) => p[1] < n[1] ? p : n) },
       { name: 'Alpine Meadows', point: connector.xy.reduce((s, p) => p[1] > s[1] ? p : s) },
     ]
-    : [];
+    : resorts.map(resort => ({
+      name: resort.name,
+      point: toMap(resort.coordinates.longitude, resort.coordinates.latitude),
+    }));
 
   const visible = f => f.kind === 'peak' ? $('peak').checked : $('run').checked;
 
@@ -222,9 +258,14 @@ function init([meta, features, buffer]) {
     scale = Math.min(W * .9 / Math.max(1, b - a), H * .72 / Math.max(1, d - c), base * 12);
   }
 
-  function home() {
-    W = $('viewer').clientWidth;
-    H = $('viewer').clientHeight;
+  function resize(reset = false) {
+    const width = $('viewer').clientWidth;
+    const height = $('viewer').clientHeight;
+    if (!width || !height) return;
+    if (!reset && width === W && height === H) return;
+    const previousBase = base;
+    W = width;
+    H = height;
     const ratio = window.devicePixelRatio || 1;
     canvas.width = W * ratio;
     canvas.height = H * ratio;
@@ -234,10 +275,16 @@ function init([meta, features, buffer]) {
       scene.height = canvas.height;
     }
     base = Math.min(W / (w * mx), H / (h * my));
-    const framePoints = features.filter(f => f.kind !== 'peak').flatMap(f => f.xy);
-    fit(framePoints.length ? framePoints : [[0, 0], [w * mx, h * my]]);
+    if (reset || !previousBase) {
+      const framePoints = features.filter(f => f.kind !== 'peak').flatMap(f => f.xy);
+      fit(framePoints.length ? framePoints : [[0, 0], [w * mx, h * my]]);
+    } else {
+      scale = clamp(scale * base / previousBase, base, base * 16);
+    }
     draw();
   }
+
+  function home() { resize(true); }
 
   function drawTexture(target, active, strokeScale) {
     target.save();
@@ -408,6 +455,14 @@ function init([meta, features, buffer]) {
     draw();
   }
 
+  function pan(dx, dy) {
+    const theta = show3D ? rotation : 0;
+    const east = dx / scale;
+    const south = dy / (show3D ? scale * Math.cos(tilt) : scale);
+    cx -= Math.cos(theta) * east - Math.sin(theta) * south;
+    cy -= Math.sin(theta) * east + Math.cos(theta) * south;
+  }
+
   const pointers = new Map();
   let start, drag;
   canvas.onpointerdown = e => {
@@ -422,6 +477,7 @@ function init([meta, features, buffer]) {
       const other = [...pointers.entries()].find(([id]) => id !== e.pointerId)?.[1];
       if (other) {
         const dist = p => Math.hypot(p[0] - other[0], p[1] - other[1]);
+        pan((x - old[0]) / 2, (y - old[1]) / 2);
         zoom(dist([x, y]) / Math.max(1, dist(old)), (x + other[0]) / 2, (y + other[1]) / 2);
       } else {
         if (Math.hypot(x - start[0], y - start[1]) > 4) drag = true;
@@ -429,11 +485,7 @@ function init([meta, features, buffer]) {
           rotation -= (x - old[0]) * .009;
           tilt = clamp(tilt + (y - old[1]) * .008, .3, 1.22);
         } else {
-          const theta = show3D ? rotation : 0;
-          const east = (x - old[0]) / scale;
-          const south = (y - old[1]) / (show3D ? scale * Math.cos(tilt) : scale);
-          cx -= Math.cos(theta) * east - Math.sin(theta) * south;
-          cy -= Math.sin(theta) * east + Math.cos(theta) * south;
+          pan(x - old[0], y - old[1]);
         }
         draw();
       }
@@ -442,18 +494,29 @@ function init([meta, features, buffer]) {
     inspect(x, y);
   };
   canvas.onpointercancel = e => pointers.delete(e.pointerId);
-  canvas.onpointerup = e => {
-    pointers.delete(e.pointerId);
-    if (drag) return;
-    const pt = inverse(e.offsetX, e.offsetY);
+  function selectMapPoint(x, y) {
+    const pt = inverse(x, y);
     if (!pt || pt[0] < 0 || pt[1] < 0 || pt[0] >= w * mx || pt[1] >= h * my) return;
     sampledPoint = pt;
     snow.inspect(...toCoords(pt));
-    inspect(e.offsetX, e.offsetY);
+    inspect(x, y);
+  }
+  canvas.onpointerup = e => {
+    pointers.delete(e.pointerId);
+    if (!drag) selectMapPoint(e.offsetX, e.offsetY);
   };
   canvas.onwheel = e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .002), e.offsetX, e.offsetY); };
   canvas.onkeydown = e => {
-    if (['+', '=', '-'].includes(e.key)) zoom(e.key === '-' ? .75 : 1.33);
+    if (['+', '=', '-'].includes(e.key)) {
+      e.preventDefault();
+      zoom(e.key === '-' ? .75 : 1.33);
+      return;
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      selectMapPoint(W / 2, H / 2);
+      return;
+    }
     if (!e.key.startsWith('Arrow')) return;
     e.preventDefault();
     const horizontal = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft');
@@ -486,16 +549,26 @@ function init([meta, features, buffer]) {
     scene.hidden = !show3D;
     $('viewer').classList.toggle('is-3d', show3D);
     $('view-3d').setAttribute('aria-pressed', String(show3D));
-    $('view-note').textContent = 'Drag to rotate · Shift-drag to move';
+    $('view-note').textContent = window.matchMedia('(pointer: coarse)').matches
+      ? 'Drag to rotate · Two fingers to move and zoom'
+      : 'Drag to rotate · Shift-drag to move';
     $('view-note').hidden = !show3D;
     canvas.setAttribute('aria-label', show3D
       ? '3D terrain. Drag or use the arrow keys to turn and tilt. Press plus or minus to zoom.'
       : 'Snowfall and terrain map. Drag or use the arrow keys to move, click any spot to inspect.');
-    home();
+    if (scene.width !== canvas.width || scene.height !== canvas.height) {
+      scene.width = canvas.width;
+      scene.height = canvas.height;
+    }
+    draw();
   }
 
   $('view-3d').onclick = toggle3D;
   $('home').onclick = () => {
+    $('resort-jump').value = '';
+    setForecastLinks(mountainMeta.forecast);
+    $('resort-site').href = mountainMeta.site;
+    if (mountainMeta.linkLabel) $('resort-site').textContent = mountainMeta.linkLabel;
     sampledPoint = null;
     snow.clearPoint();
     textureDirty = true;
@@ -503,9 +576,29 @@ function init([meta, features, buffer]) {
     tilt = .88;
     home();
   };
+  if (resorts.length) {
+    const jump = $('resort-jump');
+    jump.append(...resorts.map(resort => new Option(resort.name, resort.slug)));
+    $('resort-jump-control').hidden = false;
+    jump.onchange = () => {
+      const resort = resorts.find(item => item.slug === jump.value);
+      if (!resort) {
+        $('home').click();
+        return;
+      }
+      const { longitude, latitude } = resort.coordinates;
+      setForecastLinks(resort.slug);
+      $('resort-site').href = resort.daily_conditions_url;
+      $('resort-site').textContent = 'Mountain report ↗';
+      [cx, cy] = toMap(longitude, latitude);
+      scale = clamp(Math.min(W, H) / 3600, base, base * 16);
+      snow.inspectResort(longitude, latitude, resort.name);
+    };
+  }
   $('units').onclick = () => {
     metric = !metric;
-    $('units').textContent = metric ? '°C · cm · m' : '°F · in · ft';
+    $('units').textContent = unitLabel();
+    try { localStorage.setItem('alpineiq:units', metric ? 'metric' : 'imperial'); } catch {}
     terrainLegend();
     snow.refreshUnits();
     draw();
@@ -521,7 +614,7 @@ function init([meta, features, buffer]) {
 
   paint();
   home();
-  new ResizeObserver(home).observe($('viewer'));
+  new ResizeObserver(() => resize()).observe($('viewer'));
   if (params.get('view') === '3d') toggle3D();
   snow.load();
 }

@@ -2,6 +2,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:frontend": "node --test tests/frontend_api.test.js"
+    "test:frontend": "node --test tests/*.test.js"
   }
 }

@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#101b20" />
-    <meta name="description" content="AlpineIQ mountain weather forecasts and model comparisons for Tahoe." />
+    <meta name="description" content="Compare resort snowfall forecasts across the Sierra Nevada, Oregon, and Utah." />
     <base href="./" />
-    <title>AlpineIQ — Mountain Forecasts</title>
+    <title>Snowfall Forecast · AlpineIQ</title>
     <link rel="stylesheet" href="styles.css" />
     <script type="module" src="app.js"></script>
   </head>
@@ -22,32 +22,27 @@
       </a>
       <nav class="primary-nav" aria-label="Main navigation">
         <a href="./">Snow Map</a>
-        <a class="active" href="weather.html">Model Lab</a>
-        <a href="#forecast">Totals</a>
-        <a href="#models">Spread</a>
+        <a class="active" href="weather.html">Snowfall Forecast</a>
       </nav>
-      <div class="header-note"><span class="pulse-dot" aria-hidden="true"></span> Tahoe, California</div>
     </header>
 
     <main id="main">
       <section class="intro page-shell" id="explore" aria-labelledby="page-title">
         <div class="intro-copy">
-          <p class="eyebrow"><span class="eyebrow-line"></span> Multi-model snowfall lab</p>
-          <h1 id="page-title">Total snowfall<br /><em>across models.</em></h1>
-          <p class="intro-deck">Compare NOAA GFS, ECMWF IFS, NBM, and RRFS across elevations with explicit provenance and valid times.</p>
+          <h1 id="page-title">Snowfall Forecast</h1>
+          <p class="intro-deck">Daily snow totals and model comparisons by resort and elevation.</p>
         </div>
         <div class="resort-control">
           <label for="resort-select">Resort</label>
-          <select id="resort-select" aria-describedby="resort-help">
-            <option value="">Loading Tahoe resorts…</option>
+          <select id="resort-select">
+            <option value="">Loading resorts…</option>
           </select>
-          <span id="resort-help" class="control-hint">Coverage is shown only when a forecast source is available.</span>
         </div>
       </section>
 
       <section class="forecast-wrap page-shell" id="forecast" aria-labelledby="resort-name">
         <div class="section-topline">
-          <div class="breadcrumbs"><span>CALIFORNIA</span><span aria-hidden="true">/</span><span>LAKE TAHOE</span></div>
+          <div class="breadcrumbs"><span id="resort-state"></span><span aria-hidden="true">/</span><span id="resort-area"></span></div>
           <div class="view-controls">
             <fieldset class="unit-switch" aria-label="Display units">
               <legend class="sr-only">Display units</legend>
@@ -66,7 +61,6 @@
 
         <div class="resort-heading">
           <div>
-            <p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> <span id="resort-region">Tahoe forecast</span></p>
             <h2 id="resort-name">—</h2>
             <p class="resort-subtitle" id="resort-subtitle">Forecast by elevation, from provider data.</p>
           </div>
@@ -161,7 +155,6 @@
         <span class="brand-wordmark">ALPINE<span>IQ</span></span>
       </a>
       <p>Built for better days on snow. Forecast data is not a safety assessment.</p>
-      <span class="footer-mark">TAHOE · SIERRA NEVADA</span>
     </footer>
   </body>
 </html>

@@ -22,6 +22,12 @@ delta = np.diff(grid, axis=1, prepend=0).astype("<i2")
 (out / "relief.json").write_text(json.dumps(dict(
     west=west, north=north, dx=dx, dy=dy, width=image.width, height=image.height)))
 
+
+def in_terrain(point):
+    return (west <= point["lon"] <= west + dx * image.width
+            and north - dy * image.height <= point["lat"] <= north)
+
+
 elements = json.loads(Path(sys.argv[2]).read_text())["elements"]
 nodes = {e["id"]: e for e in elements if e["type"] == "node"}
 features = []
@@ -29,6 +35,8 @@ for e in elements:
     tags = e.get("tags", {})
     name = tags.get("piste:name") or tags.get("name")
     if e["type"] == "node" and tags.get("natural") in {"peak", "volcano"} and name:
+        if not in_terrain(e):
+            continue
         kind, points = "peak", [e]
     elif e["type"] == "way" and tags.get("aerialway") in (
             "chair_lift", "gondola", "magic_carpet", "cable_car"):
@@ -38,7 +46,7 @@ for e in elements:
         kind, points = "run", [nodes[i] for i in e["nodes"]]
     else:
         continue
-    assert all(west <= p["lon"] <= west + dx * image.width and north - dy * image.height <= p["lat"] <= north for p in points)
+    assert all(in_terrain(p) for p in points)
     features.append(dict(id=e["id"], kind=kind, name=name or "Unnamed segment",
                          rating=tags.get("piste:difficulty") or tags.get("aerialway"),
                          points=[[p["lon"], p["lat"]] for p in points]))

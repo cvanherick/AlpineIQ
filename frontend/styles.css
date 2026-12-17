@@ -36,23 +36,27 @@ a { color: inherit; }
 .primary-nav a { position: relative; display: inline-flex; align-items: center; text-decoration: none; color: #a8b2b4; font-size: 12px; letter-spacing: .035em; transition: color .2s ease; }
 .primary-nav a:hover, .primary-nav a:focus-visible, .primary-nav a.active { color: #fff; }
 .primary-nav a.active::after { position: absolute; content: ''; left: 0; right: 0; bottom: 0; height: 2px; background: #8bc0bb; }
-.header-note { margin-left: auto; display: flex; align-items: center; gap: 8px; color: #a9b4b5; font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
-.pulse-dot, .state-dot { width: 7px; height: 7px; border-radius: 50%; background: #7eb9a5; box-shadow: 0 0 0 3px rgba(126,185,165,.13); }
+.state-dot { width: 7px; height: 7px; border-radius: 50%; background: #7eb9a5; box-shadow: 0 0 0 3px rgba(126,185,165,.13); }
 
-.intro { min-height: 300px; padding-block: 52px 48px; display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; }
+.intro {
+  width: 100%;
+  padding: 33px max(28px, calc((100vw - 1180px) / 2));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: #101b20;
+}
 .intro-copy { max-width: 630px; }
 .eyebrow { display: flex; align-items: center; gap: 11px; margin: 0 0 17px; color: #a4c7c1; font: 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
 .eyebrow-line { display: inline-block; width: 25px; height: 1px; background: #83b7ac; }
 h1, h2, h3, p { margin-top: 0; }
-h1 { margin-bottom: 16px; color: #fff; font: 600 clamp(40px, 5.4vw, 65px)/1.03 var(--display); letter-spacing: -.055em; }
-h1 em { color: #9dcac4; font-style: normal; }
-.intro { position: relative; width: 100%; min-height: 336px; max-width: none; padding-inline: max(28px, calc((100vw - 1180px) / 2)); background: #101b20; }
+h1 { margin-bottom: 10px; color: #fff; font: 600 clamp(32px, 5vw, 52px)/1.05 var(--display); letter-spacing: -.045em; }
 .intro-deck { max-width: 420px; margin: 0; color: #a6b0b1; font-size: 14px; line-height: 1.6; }
 .resort-control { width: 275px; margin-bottom: 3px; padding: 17px; background: #1a292d; border: 1px solid #334347; border-radius: 5px; }
 .resort-control label { display: block; margin-bottom: 9px; color: #9eb6b2; font: 10px var(--mono); letter-spacing: .11em; text-transform: uppercase; }
 .resort-control select { display: block; width: 100%; height: 42px; padding: 0 38px 0 12px; border: 1px solid #485a5d; border-radius: 3px; background: #223236; color: #f5f7f3; outline: none; }
 .resort-control select:focus-visible { border-color: #a9d3d2; box-shadow: 0 0 0 3px rgba(169,211,210,.18); }
-.control-hint { display: block; margin-top: 10px; color: #92a1a1; font-size: 11px; line-height: 1.45; }
 
 .forecast-wrap { padding-top: 24px; padding-bottom: 80px; }
 .section-topline { display: flex; justify-content: space-between; align-items: center; min-height: 43px; border-bottom: 1px solid var(--line); }
@@ -184,7 +188,6 @@ h1 em { color: #9dcac4; font-style: normal; }
 .brand-small .brand-mark { width: 27px; height: 23px; color: #578278; }
 .brand-small .brand-wordmark { color: #334a4c; font-size: 11px; }
 .site-footer p { margin: 0; color: #82908b; font-size: 10px; }
-.footer-mark { margin-left: auto; color: #82908b; font: 8px var(--mono); letter-spacing: .11em; }
 
 @media (max-width: 760px) {
   .page-shell { width: calc(100% - 36px); }
@@ -193,11 +196,10 @@ h1 em { color: #9dcac4; font-style: normal; }
   .brand-wordmark { font-size: 13px; }
   .primary-nav { gap: 16px; margin-left: auto; }
   .primary-nav a { font-size: 10px; }
-  .primary-nav a:nth-child(3), .primary-nav a:nth-child(4), .header-note { display: none; }
-  .intro { width: 100%; min-height: auto; display: block; padding: 43px 18px 31px; }
-  h1 { font-size: clamp(42px, 12vw, 58px); }
+  .intro { width: 100%; display: block; padding: 24px 18px; }
+  h1 { font-size: clamp(30px, 8vw, 44px); }
   .intro-deck { max-width: 330px; font-size: 13px; }
-  .resort-control { width: 100%; max-width: 420px; margin-top: 26px; padding: 13px; }
+  .resort-control { width: 100%; max-width: 420px; margin-top: 16px; padding: 11px; }
   .forecast-wrap { padding-top: 16px; padding-bottom: 52px; }
   .section-topline { align-items: flex-start; padding-bottom: 10px; }
   .breadcrumbs { padding-top: 9px; gap: 6px; font-size: 8px; }
@@ -235,7 +237,6 @@ h1 em { color: #9dcac4; font-style: normal; }
   .method-note { margin-top: 34px; padding: 16px; gap: 11px; }
   .site-footer { flex-wrap: wrap; padding-block: 16px; }
   .site-footer p { flex: 1 1 calc(100% - 150px); }
-  .footer-mark { margin-left: auto; }
 }
 
 @media (max-width: 400px) {

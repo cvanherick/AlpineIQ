@@ -42,7 +42,9 @@ test('builds an explicit named-model Open-Meteo request', () => {
   assert.equal(url.searchParams.get('latitude'), '39.1,39.2');
   assert.match(url.searchParams.get('hourly'), /snowfall/);
   assert.doesNotMatch(url.search, /best_match/);
-  assert.equal(new URL(buildOpenMeteoUrl(locations, 'ncep_nbm_conus')).searchParams.get('forecast_days'), '10');
+  const utahRequest = new URL(buildOpenMeteoUrl(locations, 'ncep_nbm_conus', 'America/Denver'));
+  assert.equal(utahRequest.searchParams.get('forecast_days'), '11');
+  assert.equal(utahRequest.searchParams.get('timezone'), 'America/Denver');
   assert.equal(new URL(buildOpenMeteoUrl(locations, 'ncep_rrfs_conus')).searchParams.get('forecast_days'), '3');
   assert.throws(() => buildOpenMeteoUrl(locations, 'unknown'), /Unsupported model/);
 });

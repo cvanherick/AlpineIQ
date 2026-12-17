@@ -141,10 +141,23 @@ export function rgbaString(rgba) {
   return `rgba(${rgba[0]},${rgba[1]},${rgba[2]},${(rgba[3] / 255).toFixed(3)})`;
 }
 
-export function overlayRgba(kind, value) {
-  const spec = OVERLAY_SCALES[kind];
-  if (!spec || !Number.isFinite(value)) return null;
-  return interpolateStops(spec.stops, value);
+export function overlayStops(kind, range) {
+  const stops = OVERLAY_SCALES[kind]?.stops;
+  if (!stops || !range || !['snow', 'precip'].includes(kind)) return stops;
+  const [low, high] = range;
+  if (high <= 0) return [stops[0]];
+  if (low === high) return [{ at: high, rgba: stops[3].rgba }];
+  const palette = low > 0 ? stops.slice(1) : stops;
+  const first = palette[0].at;
+  const factor = (high - low) / (palette.at(-1).at - first);
+  return palette.map(stop => ({ at: low + (stop.at - first) * factor, rgba: stop.rgba }));
+}
+
+export function overlayRgba(kind, value, range) {
+  const stops = overlayStops(kind, range);
+  if (!stops || !Number.isFinite(value)) return null;
+  if (value === 0 && ['snow', 'precip'].includes(kind)) return OVERLAY_SCALES[kind].stops[0].rgba;
+  return interpolateStops(stops, value);
 }
 
 export function freezingLevelRgba(terrainElevationM, freezingLevelM) {

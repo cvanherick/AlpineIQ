@@ -85,11 +85,14 @@ class ForecastApiTests(unittest.TestCase):
 
     def test_registry_lists_supported_and_unavailable_resorts(self):
         payload = self.client.get("/api/resorts").json()
-        self.assertEqual(payload["registry_reviewed_at"], "2026-12-11")
+        self.assertEqual(payload["registry_reviewed_at"], "2026-12-16")
         resorts = payload["resorts"]
-        self.assertEqual(len(resorts), 12)
+        self.assertEqual(len(resorts), 19)
         enabled = [item["slug"] for item in resorts if item["forecast_available"]]
-        self.assertEqual(enabled, ["palisades-tahoe"])
+        self.assertEqual(enabled, [
+            "palisades-tahoe", "sierra-at-tahoe", "mammoth-mountain", "mt-bachelor",
+            "brighton", "solitude", "deer-valley", "alta", "snowbird",
+        ])
         homewood = next(item for item in resorts if item["slug"] == "homewood")
         self.assertTrue(homewood["status"].startswith("Open for 2026/27 season"))
         self.assertTrue(homewood["status_source_url"])
@@ -106,7 +109,7 @@ class ForecastApiTests(unittest.TestCase):
 
     def test_forecast_model_archive_and_cache_contract(self):
         fake = fake_provider_response
-        with patch.object(main, "fetch_model", side_effect=lambda points, _model: fake(points)) as fetch:
+        with patch.object(main, "fetch_model", side_effect=lambda points, _model, **_: fake(points)) as fetch:
             first = self.client.get(
                 "/api/resorts/palisades-tahoe/forecast?models=gfs_global"
             )
@@ -116,7 +119,7 @@ class ForecastApiTests(unittest.TestCase):
             self.assertEqual(data["archive_status"], "complete")
             self.assertIsNone(data["model_initialized_at"])
             self.assertEqual(data["cache"]["gfs_global"]["status"], "refreshed")
-            self.assertEqual(len(data["locations"]), 3)
+            self.assertEqual(len(data["locations"]), 5)
             row = data["locations"][0]["models"][0]["hourly"][0]
             self.assertEqual(row["snowfall_mm"], 20.0)
             self.assertIsNotNone(row["lead_hours_from_retrieval"])
@@ -135,11 +138,11 @@ class ForecastApiTests(unittest.TestCase):
             fetch.assert_called_once()
 
         archive = self.client.get("/api/archive/palisades-tahoe").json()
-        self.assertEqual(archive["count"], 3)
-        self.assertEqual(len(archive["snapshots"]), 3)
+        self.assertEqual(archive["count"], 5)
+        self.assertEqual(len(archive["snapshots"]), 5)
 
     def test_model_failure_is_reported_without_substitution(self):
-        def one_success_one_failure(points, model_id):
+        def one_success_one_failure(points, model_id, **_):
             if model_id == "gfs_global":
                 return fake_provider_response(points)
             raise ProviderError("model unavailable in this request")
@@ -171,7 +174,7 @@ class ForecastApiTests(unittest.TestCase):
         with patch.object(
             main,
             "fetch_model",
-            side_effect=lambda points, _model: fake_provider_response(points),
+            side_effect=lambda points, _model, **_: fake_provider_response(points),
         ):
             first = self.client.get(
                 "/api/resorts/palisades-tahoe/forecast?models=gfs_global"

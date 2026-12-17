@@ -69,12 +69,13 @@ def resort_forecast(
         )
     requested_models = list(dict.fromkeys(requested_models))
     locations = get_forecast_locations(slug)
+    resort_timezone = resort.get("timezone", TIMEZONE)
     by_model: dict[str, list[dict[str, Any]]] = {}
     raw_by_model: dict[str, Any] = {}
     failures: dict[str, str] = {}
     cache_info: dict[str, dict[str, Any]] = {}
     cache_keys = {
-        model_id: f"{slug}:{model_id}:" + ";".join(
+        model_id: f"{slug}:{resort_timezone}:{model_id}:" + ";".join(
             f"{point['latitude']},{point['longitude']},{point['elevation_m']}" for point in locations
         )
         for model_id in requested_models
@@ -105,7 +106,7 @@ def resort_forecast(
     # Each selected model remains an independent request and failure boundary.
     with ThreadPoolExecutor(max_workers=min(max(len(network_models), 1), 4)) as executor:
         futures = {
-            executor.submit(fetch_model, locations, model_id): model_id
+            executor.submit(fetch_model, locations, model_id, timezone=resort_timezone): model_id
             for model_id in network_models
         }
         for future in as_completed(futures):
@@ -234,7 +235,7 @@ def resort_forecast(
         "model_initialized_at": None,
         "model_initialization_note": "The Forecast API does not expose exact upstream model initialization timestamps.",
         "lead_time_note": "lead_hours_from_retrieval is elapsed time from AlpineIQ data retrieval, not upstream model lead time.",
-        "timezone": TIMEZONE,
+        "timezone": resort_timezone,
         "forecast_days": 15,
         "method_note": (
             "Named model output with provider statistical elevation downscaling. "

@@ -26,7 +26,7 @@ class OpenMeteoRequestTests(unittest.TestCase):
         points = [{"latitude": 39.2, "longitude": -120.2, "elevation_m": 2441.4}]
         nbm = parse_qs(urlparse(build_request_url(points, "ncep_nbm_conus")).query)
         rrfs = parse_qs(urlparse(build_request_url(points, "ncep_rrfs_conus")).query)
-        self.assertEqual(nbm["forecast_days"], ["10"])
+        self.assertEqual(nbm["forecast_days"], ["11"])
         self.assertEqual(rrfs["forecast_days"], ["3"])
 
 

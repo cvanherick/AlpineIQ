@@ -1,5 +1,5 @@
 {
-  "registry_reviewed_at": "2026-12-11",
+  "registry_reviewed_at": "2026-12-16",
   "resorts": [
     {
       "slug": "palisades-tahoe",
@@ -69,9 +69,29 @@
           "coordinate_source_url": "https://geo.mytopo.com/feature/california/placer/summit/260740/granite-chief/",
           "elevation_source_url": "https://www.palisadestahoe.com/footer/mountain-statistics",
           "metadata_note": "Granite Chief is a named 9,006 ft point. The coordinate is from a third-party viewer of USGS GNIS feature 260740. Palisades Tahoe separately publishes an overall resort peak of 9,050 ft; these are different figures and points. This is not a validated terrain grid."
+        },
+        {
+          "id": "alpine-base",
+          "name": "Alpine Meadows · Summit Six base",
+          "latitude": 39.1636117,
+          "longitude": -120.2392678,
+          "elevation_m": 2114,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/90076614",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        },
+        {
+          "id": "alpine-upper",
+          "name": "Alpine Meadows · Summit Six upper terminal",
+          "latitude": 39.1507755,
+          "longitude": -120.2482237,
+          "elevation_m": 2588.9,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/90076619",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
         }
       ],
-      "metadata_reviewed_at": "2026-12-11",
+      "metadata_reviewed_at": "2026-12-16",
       "status": "Open for 2026/27 season (checked 2026-12-11)",
       "status_source": "https://www.palisadestahoe.com/mountain-information/hours-of-operation",
       "operations_url": "https://www.palisadestahoe.com/mountain-report",
@@ -106,6 +126,26 @@
           "metadata_note": "Granite Chief is a named 9,006 ft point. The coordinate is from a third-party viewer of USGS GNIS feature 260740. Palisades Tahoe separately publishes an overall resort peak of 9,050 ft; these are different figures and points. This is not a validated terrain grid.",
           "coordinate_source_url": "https://geo.mytopo.com/feature/california/placer/summit/260740/granite-chief/",
           "elevation_source_url": "https://www.palisadestahoe.com/footer/mountain-statistics"
+        },
+        {
+          "id": "alpine-base",
+          "name": "Alpine Meadows · Summit Six base",
+          "elevation_m": 2114,
+          "latitude": 39.1636117,
+          "longitude": -120.2392678,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/90076614",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "alpine-upper",
+          "name": "Alpine Meadows · Summit Six upper terminal",
+          "elevation_m": 2588.9,
+          "latitude": 39.1507755,
+          "longitude": -120.2482237,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/90076619",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         }
       ]
     },
@@ -147,45 +187,6 @@
       "status": "Open for 2026/27 season (checked 2026-12-11)",
       "status_source": "https://www.palisadestahoe.com/mountain-information/hours-of-operation",
       "operations_url": "https://www.palisadestahoe.com/mountain-report",
-      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
-      "elevation_points": []
-    },
-    {
-      "slug": "sierra-at-tahoe",
-      "name": "Sierra-at-Tahoe",
-      "region": "Lake Tahoe",
-      "state": "California",
-      "forecast_available": false,
-      "operating_status": "open_for_2026_27_season",
-      "status_checked_at": "2026-12-11",
-      "status_source_url": "https://sierraattahoe.com/hours-of-operation/",
-      "daily_conditions_url": "https://sierraattahoe.com/hours-of-operation/",
-      "website": "https://sierraattahoe.com/",
-      "coordinates": null,
-      "published_elevations": {
-        "base": {
-          "feet": 6640,
-          "meters": 2023.872
-        },
-        "summit": {
-          "name": "summit",
-          "feet": 8852,
-          "meters": 2698.0896
-        },
-        "source_url": "https://sierraattahoe.com/maps-and-stats/",
-        "note": "Published resort statistics; these are not validated forecast point coordinates."
-      },
-      "sources": {
-        "season_status": "https://sierraattahoe.com/hours-of-operation/",
-        "daily_conditions": "https://sierraattahoe.com/hours-of-operation/",
-        "resort_facts": "https://sierraattahoe.com/maps-and-stats/"
-      },
-      "locations": [],
-      "metadata_reviewed_at": "2026-12-11",
-      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
-      "status": "Open for 2026/27 season (checked 2026-12-11)",
-      "status_source": "https://sierraattahoe.com/hours-of-operation/",
-      "operations_url": "https://sierraattahoe.com/hours-of-operation/",
       "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
       "elevation_points": []
     },
@@ -518,6 +519,591 @@
       "operations_url": "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status",
       "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
       "elevation_points": []
+    },
+    {
+      "slug": "sierra-at-tahoe",
+      "name": "Sierra-at-Tahoe",
+      "state": "California",
+      "region": "Lake Tahoe",
+      "timezone": "America/Los_Angeles",
+      "forecast_available": true,
+      "operating_status": "open_for_2026_27_season",
+      "daily_conditions_url": "https://sierraattahoe.com/hours-of-operation/",
+      "coordinates": {
+        "latitude": 38.8005846,
+        "longitude": -120.079025
+      },
+      "locations": [
+        {
+          "id": "base",
+          "name": "Grandview Express base",
+          "latitude": 38.8005846,
+          "longitude": -120.079025,
+          "elevation_m": 2212.8,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460268548",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        },
+        {
+          "id": "summit",
+          "name": "Grandview Express upper terminal",
+          "latitude": 38.7954853,
+          "longitude": -120.063306,
+          "elevation_m": 2695.3,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460268549",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-16",
+      "website": "https://sierraattahoe.com/",
+      "status_checked_at": "2026-12-11",
+      "status_source_url": "https://sierraattahoe.com/hours-of-operation/",
+      "published_elevations": {
+        "base": {
+          "feet": 6640,
+          "meters": 2023.872
+        },
+        "summit": {
+          "name": "summit",
+          "feet": 8852,
+          "meters": 2698.0896
+        },
+        "source_url": "https://sierraattahoe.com/maps-and-stats/",
+        "note": "Published resort statistics; these are not validated forecast point coordinates."
+      },
+      "sources": {
+        "season_status": "https://sierraattahoe.com/hours-of-operation/",
+        "daily_conditions": "https://sierraattahoe.com/hours-of-operation/",
+        "resort_facts": "https://sierraattahoe.com/maps-and-stats/"
+      },
+      "status": "Open for 2026/27 season (checked 2026-12-11)",
+      "status_source": "https://sierraattahoe.com/hours-of-operation/",
+      "operations_url": "https://sierraattahoe.com/hours-of-operation/",
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "Grandview Express base",
+          "elevation_m": 2212.8,
+          "latitude": 38.8005846,
+          "longitude": -120.079025,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460268548",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "summit",
+          "name": "Grandview Express upper terminal",
+          "elevation_m": 2695.3,
+          "latitude": 38.7954853,
+          "longitude": -120.063306,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460268549",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        }
+      ]
+    },
+    {
+      "slug": "mammoth-mountain",
+      "name": "Mammoth Mountain",
+      "state": "California",
+      "region": "Eastern Sierra",
+      "timezone": "America/Los_Angeles",
+      "forecast_available": true,
+      "operating_status": "not_verified",
+      "daily_conditions_url": "https://www.mammothmountain.com/on-the-mountain/mountain-report",
+      "coordinates": {
+        "latitude": 37.6510607,
+        "longitude": -119.037773
+      },
+      "locations": [
+        {
+          "id": "base",
+          "name": "Main Lodge · Panorama Gondola base",
+          "latitude": 37.6510607,
+          "longitude": -119.037773,
+          "elevation_m": 2712.6,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/96939620",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        },
+        {
+          "id": "mid",
+          "name": "Panorama Gondola middle station",
+          "latitude": 37.6424998,
+          "longitude": -119.030367,
+          "elevation_m": 2931.9,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/96939622",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        },
+        {
+          "id": "summit",
+          "name": "Panorama Gondola upper terminal",
+          "latitude": 37.6306485,
+          "longitude": -119.033229,
+          "elevation_m": 3361.8,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/96939624",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-16",
+      "status": "unknown",
+      "status_source": null,
+      "operations_url": "https://www.mammothmountain.com/on-the-mountain/mountain-report",
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "Main Lodge · Panorama Gondola base",
+          "elevation_m": 2712.6,
+          "latitude": 37.6510607,
+          "longitude": -119.037773,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/96939620",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "mid",
+          "name": "Panorama Gondola middle station",
+          "elevation_m": 2931.9,
+          "latitude": 37.6424998,
+          "longitude": -119.030367,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/96939622",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "summit",
+          "name": "Panorama Gondola upper terminal",
+          "elevation_m": 3361.8,
+          "latitude": 37.6306485,
+          "longitude": -119.033229,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/96939624",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        }
+      ]
+    },
+    {
+      "slug": "mt-bachelor",
+      "name": "Mt. Bachelor",
+      "state": "Oregon",
+      "region": "Central Oregon",
+      "timezone": "America/Los_Angeles",
+      "forecast_available": true,
+      "operating_status": "not_verified",
+      "daily_conditions_url": "https://www.mtbachelor.com/the-mountain/mountain-report/",
+      "coordinates": {
+        "latitude": 44.0020176,
+        "longitude": -121.6788061
+      },
+      "locations": [
+        {
+          "id": "base",
+          "name": "West Village · Pine Marten base",
+          "latitude": 44.0020176,
+          "longitude": -121.6788061,
+          "elevation_m": 1941.5,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/8789706920",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        },
+        {
+          "id": "mid",
+          "name": "Pine Marten upper terminal",
+          "latitude": 43.9904053,
+          "longitude": -121.6860262,
+          "elevation_m": 2357.1,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/481019563",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        },
+        {
+          "id": "summit",
+          "name": "Summit Express upper terminal",
+          "latitude": 43.9775738,
+          "longitude": -121.685874,
+          "elevation_m": 2726.9,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/481019531",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-16",
+      "status": "unknown",
+      "status_source": null,
+      "operations_url": "https://www.mtbachelor.com/the-mountain/mountain-report/",
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "West Village · Pine Marten base",
+          "elevation_m": 1941.5,
+          "latitude": 44.0020176,
+          "longitude": -121.6788061,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/8789706920",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "mid",
+          "name": "Pine Marten upper terminal",
+          "elevation_m": 2357.1,
+          "latitude": 43.9904053,
+          "longitude": -121.6860262,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/481019563",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "summit",
+          "name": "Summit Express upper terminal",
+          "elevation_m": 2726.9,
+          "latitude": 43.9775738,
+          "longitude": -121.685874,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/481019531",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        }
+      ]
+    },
+    {
+      "slug": "brighton",
+      "name": "Brighton",
+      "state": "Utah",
+      "region": "Big Cottonwood Canyon",
+      "timezone": "America/Denver",
+      "forecast_available": true,
+      "operating_status": "not_verified",
+      "daily_conditions_url": "https://www.brightonresort.com/conditions",
+      "coordinates": {
+        "latitude": 40.5971851,
+        "longitude": -111.5844257
+      },
+      "locations": [
+        {
+          "id": "base",
+          "name": "Crest 6 base",
+          "latitude": 40.5971851,
+          "longitude": -111.5844257,
+          "elevation_m": 2678.1,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/12086516307",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        },
+        {
+          "id": "summit",
+          "name": "Great Western Express upper terminal",
+          "latitude": 40.5926076,
+          "longitude": -111.5616197,
+          "elevation_m": 3183.9,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/12086516351",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-16",
+      "status": "unknown",
+      "status_source": null,
+      "operations_url": "https://www.brightonresort.com/conditions",
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "Crest 6 base",
+          "elevation_m": 2678.1,
+          "latitude": 40.5971851,
+          "longitude": -111.5844257,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/12086516307",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "summit",
+          "name": "Great Western Express upper terminal",
+          "elevation_m": 3183.9,
+          "latitude": 40.5926076,
+          "longitude": -111.5616197,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/12086516351",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        }
+      ]
+    },
+    {
+      "slug": "solitude",
+      "name": "Solitude",
+      "state": "Utah",
+      "region": "Big Cottonwood Canyon",
+      "timezone": "America/Denver",
+      "forecast_available": true,
+      "operating_status": "not_verified",
+      "daily_conditions_url": "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps",
+      "coordinates": {
+        "latitude": 40.6235642,
+        "longitude": -111.598279
+      },
+      "locations": [
+        {
+          "id": "base",
+          "name": "Moonbeam Express base",
+          "latitude": 40.6235642,
+          "longitude": -111.598279,
+          "elevation_m": 2469.2,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/1510801216",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        },
+        {
+          "id": "summit",
+          "name": "Summit Express upper terminal",
+          "latitude": 40.5988693,
+          "longitude": -111.6064411,
+          "elevation_m": 3051,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/12095742217",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-16",
+      "status": "unknown",
+      "status_source": null,
+      "operations_url": "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps",
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "Moonbeam Express base",
+          "elevation_m": 2469.2,
+          "latitude": 40.6235642,
+          "longitude": -111.598279,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/1510801216",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "summit",
+          "name": "Summit Express upper terminal",
+          "elevation_m": 3051,
+          "latitude": 40.5988693,
+          "longitude": -111.6064411,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/12095742217",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        }
+      ]
+    },
+    {
+      "slug": "deer-valley",
+      "name": "Deer Valley",
+      "state": "Utah",
+      "region": "Park City",
+      "timezone": "America/Denver",
+      "forecast_available": true,
+      "operating_status": "not_verified",
+      "daily_conditions_url": "https://www.deervalley.com/explore-the-mountain/mountain-report",
+      "coordinates": {
+        "latitude": 40.6376337,
+        "longitude": -111.4793029
+      },
+      "locations": [
+        {
+          "id": "base",
+          "name": "Snow Park · Carpenter Express base",
+          "latitude": 40.6376337,
+          "longitude": -111.4793029,
+          "elevation_m": 2200.2,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/427143562",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        },
+        {
+          "id": "mid",
+          "name": "Silver Lake · Sterling Express base",
+          "latitude": 40.6211502,
+          "longitude": -111.4886541,
+          "elevation_m": 2478.1,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/427109028",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        },
+        {
+          "id": "summit",
+          "name": "Empire Express upper terminal",
+          "latitude": 40.6123779,
+          "longitude": -111.5275309,
+          "elevation_m": 2911.3,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/429425958",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-16",
+      "status": "unknown",
+      "status_source": null,
+      "operations_url": "https://www.deervalley.com/explore-the-mountain/mountain-report",
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "Snow Park · Carpenter Express base",
+          "elevation_m": 2200.2,
+          "latitude": 40.6376337,
+          "longitude": -111.4793029,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/427143562",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "mid",
+          "name": "Silver Lake · Sterling Express base",
+          "elevation_m": 2478.1,
+          "latitude": 40.6211502,
+          "longitude": -111.4886541,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/427109028",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "summit",
+          "name": "Empire Express upper terminal",
+          "elevation_m": 2911.3,
+          "latitude": 40.6123779,
+          "longitude": -111.5275309,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/429425958",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        }
+      ]
+    },
+    {
+      "slug": "alta",
+      "name": "Alta",
+      "state": "Utah",
+      "region": "Little Cottonwood Canyon",
+      "timezone": "America/Denver",
+      "forecast_available": true,
+      "operating_status": "not_verified",
+      "daily_conditions_url": "https://www.alta.com/status",
+      "coordinates": {
+        "latitude": 40.5879626,
+        "longitude": -111.637994
+      },
+      "locations": [
+        {
+          "id": "base",
+          "name": "Wildcat base · Collins lift",
+          "latitude": 40.5879626,
+          "longitude": -111.637994,
+          "elevation_m": 2603.8,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/12086601660",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        },
+        {
+          "id": "summit",
+          "name": "Sugarloaf upper terminal",
+          "latitude": 40.567215,
+          "longitude": -111.628372,
+          "elevation_m": 3215.4,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/1509814217",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-16",
+      "status": "unknown",
+      "status_source": null,
+      "operations_url": "https://www.alta.com/status",
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "Wildcat base · Collins lift",
+          "elevation_m": 2603.8,
+          "latitude": 40.5879626,
+          "longitude": -111.637994,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/12086601660",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "summit",
+          "name": "Sugarloaf upper terminal",
+          "elevation_m": 3215.4,
+          "latitude": 40.567215,
+          "longitude": -111.628372,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/1509814217",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        }
+      ]
+    },
+    {
+      "slug": "snowbird",
+      "name": "Snowbird",
+      "state": "Utah",
+      "region": "Little Cottonwood Canyon",
+      "timezone": "America/Denver",
+      "forecast_available": true,
+      "operating_status": "not_verified",
+      "daily_conditions_url": "https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/",
+      "coordinates": {
+        "latitude": 40.5810051,
+        "longitude": -111.656343
+      },
+      "locations": [
+        {
+          "id": "base",
+          "name": "Snowbird Center · Aerial Tram base",
+          "latitude": 40.5810051,
+          "longitude": -111.656343,
+          "elevation_m": 2466.7,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/83516850",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        },
+        {
+          "id": "summit",
+          "name": "Hidden Peak · Aerial Tram upper terminal",
+          "latitude": 40.5610538,
+          "longitude": -111.6452194,
+          "elevation_m": 3342.1,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/12099818211",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-16",
+      "status": "unknown",
+      "status_source": null,
+      "operations_url": "https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/",
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "Snowbird Center · Aerial Tram base",
+          "elevation_m": 2466.7,
+          "latitude": 40.5810051,
+          "longitude": -111.656343,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/83516850",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "summit",
+          "name": "Hidden Peak · Aerial Tram upper terminal",
+          "elevation_m": 3342.1,
+          "latitude": 40.5610538,
+          "longitude": -111.6452194,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/12099818211",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        }
+      ]
     }
   ]
 }
