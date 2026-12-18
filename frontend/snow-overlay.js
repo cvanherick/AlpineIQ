@@ -45,7 +45,7 @@ const ELEVATIONS = [
 
 const LAYER_LABELS = {
   total: 'Total snowfall',
-  depth: 'Snow depth (NOHRSC)',
+  depth: 'Snow depth',
   freeze: '0°C freezing level vs terrain',
   precip: 'Total precipitation (water equivalent)',
   temp: 'Air temperature (2 m)',
@@ -305,33 +305,29 @@ export function createSnowOverlay({
     }
     if (ticket !== contextRequestId) return;
 
-    const parts = [];
+    const notices = [];
+    const details = [];
     if (radarVisible()) {
-      if (!radar?.available) parts.push('NOAA MRMS radar unavailable');
-      else if (radar.hasEchoes) parts.push(`NOAA MRMS radar · retrieved ${timestampFmt.format(radar.retrievedAt)}`);
-      else parts.push('NOAA MRMS radar · Blank image over this map');
+      if (!radar?.available) notices.push('Radar unavailable');
+      else if (radar.hasEchoes) details.push(`Radar retrieved ${timestampFmt.format(radar.retrievedAt)}`);
+      else notices.push('Radar image blank over this map');
     }
+    const imagery = $('satellite-credit');
+    imagery.href = 'https://nasa-gibs.github.io/gibs-api-docs/';
     if (satVisible()) {
       if (satellite) {
-        const link = document.createElement('a');
-        link.href = 'https://worldview.earthdata.nasa.gov/?l=VIIRS_NOAA20_CorrectedReflectance_TrueColor&t=' + satellite.date;
-        link.target = '_blank';
-        link.rel = 'noreferrer';
-        link.textContent = 'NASA VIIRS · ' + satellite.date + ' UTC';
-        parts.push(link);
+        imagery.href = 'https://worldview.earthdata.nasa.gov/?l=VIIRS_NOAA20_CorrectedReflectance_TrueColor&t=' + satellite.date;
+        details.push(`Satellite imagery from ${satellite.date} UTC`);
       } else {
-        parts.push('NASA VIIRS satellite unavailable');
+        notices.push('Satellite imagery unavailable');
       }
     }
     if (rockVisible()) {
-      parts.push(rocks?.length ? 'Rust outlines: OSM cliffs & bare rock' : 'OSM rock context unavailable');
+      if (!rocks?.length) notices.push('Cliff and rock outlines unavailable');
     }
 
-    status.replaceChildren();
-    parts.forEach((part, idx) => {
-      if (idx > 0) status.append(' · ');
-      status.append(part);
-    });
+    status.textContent = notices.join(' · ');
+    $('data-overlay-time').textContent = details.join(' · ');
     updateSpotCard();
     redraw();
   }
@@ -418,7 +414,7 @@ export function createSnowOverlay({
     status.textContent = '';
     if (controls.hidden || !snowLevelEnabled) return;
     if (activeModel !== TERRAIN_MODEL) {
-      status.textContent = 'Snow level is available in Resort Detail (NOAA NBM).';
+      status.textContent = 'Switch to Resort detail for snow level.';
       return;
     }
     if (!data?.grid) return;
@@ -429,7 +425,7 @@ export function createSnowOverlay({
     }
     snowLevelTime = time;
     status.classList.add('has-line');
-    status.textContent = `NBM snow level · ${timestampFmt.format(time)} · Shaded below`;
+    status.textContent = `Snow level · ${timestampFmt.format(time)} · Shaded below`;
     if (snowLevelRaster?.forecast === data && snowLevelRaster.time === time) return;
 
     const [west, south, east, north] = bounds;
@@ -558,7 +554,8 @@ export function createSnowOverlay({
       return;
     }
     box.hidden = false;
-    $('legend-title').textContent = projectedDepth() ? 'Forecast snow depth (GFS)' : LAYER_LABELS[active];
+    $('legend-title').textContent = active === 'depth'
+      ? (projectedDepth() ? 'Forecast snow depth' : 'Current snow depth') : LAYER_LABELS[active];
 
     if (active === 'depth') {
       const range = scale?.range;
@@ -600,7 +597,7 @@ export function createSnowOverlay({
       });
       colors.append(row);
       unitNote.textContent = data.cells.some(cell => Number.isFinite(valueFor(cell)))
-        ? 'Provider 0°C elevation on USGS terrain · Precipitation type can vary'
+        ? 'Modeled 0°C elevation · Precipitation type can vary'
         : 'No freezing-level data from this model at this hour';
       return;
     }
@@ -725,7 +722,7 @@ export function createSnowOverlay({
 
     if (depthActive) {
       const d = valueFor(cell);
-      $('depth-provider').textContent = projectedDepth() ? 'NOAA GFS forecast' : 'NOAA NOHRSC analysis';
+      $('depth-provider').textContent = projectedDepth() ? 'Forecast' : 'Current analysis';
       $('depth-hero').textContent = Number.isFinite(d) ? snowWithUnits(d) : '—';
       $('depth-sub').textContent = projectedDepth() && depthValidAt()
         ? `Valid ${timestampFmt.format(depthValidAt())}`
@@ -850,7 +847,7 @@ export function createSnowOverlay({
     }
     const level = snowLevelTime && snowLevelAt(cellAt(...pos), snowLevelTime);
     if (Number.isFinite(level)) {
-      notes.push(`NBM snow level ${formatElev(level, useMetric())} · Terrain ${terrainElevM >= level ? 'above' : 'below'}`);
+      notes.push(`Snow level ${formatElev(level, useMetric())} · Terrain ${terrainElevM >= level ? 'above' : 'below'}`);
     }
     $('spot-note').textContent = notes.join(' · ');
   }
@@ -890,7 +887,10 @@ export function createSnowOverlay({
     $('chart-hourly').setAttribute('aria-pressed', String(!daily));
     $('resort-detail').setAttribute('aria-pressed', String(activeModel === TERRAIN_MODEL));
     $('long-outlook').setAttribute('aria-pressed', String(spec.id === '14d'));
-    $('snow-chart-max').textContent = [resort?.name, MAP_MODELS[activeModel].label].filter(Boolean).join(' · ');
+    $('chart-location').textContent = resorts.length > 1 ? (resort?.name || '') : '';
+    const model = MAP_MODELS[activeModel];
+    const retrieved = forecast && !forecastLayerActive() ? ` · Retrieved ${timestampFmt.format(forecast.retrievedAt)}` : '';
+    $('data-chart-model').textContent = `Chart · ${model.label} (${model.resolution})${retrieved}`;
     const periodText = !forecast
       ? (weatherError ? 'Snowfall forecast unavailable' : 'Loading snowfall…')
       : !valid.length ? 'Snowfall unavailable at these locations'
@@ -1019,34 +1019,13 @@ export function createSnowOverlay({
     redraw();
   }
 
-  function sourceLine(text) {
-    const status = $('snow-status');
-    status.replaceChildren();
-    if (active === 'terrain') {
-      status.textContent = 'Terrain base view · Select an overlay above for live snow or weather data.';
-      return;
-    }
-    if (active === 'depth' && !projectedDepth()) {
-      const link = document.createElement('a');
-      link.href = 'https://www.nohrsc.noaa.gov/nsa/';
-      link.target = '_blank';
-      link.rel = 'noreferrer';
-      link.textContent = 'NOAA NOHRSC Snow Analysis (~1 km)';
-      status.append(link, document.createElement('br'), text);
-      return;
-    }
-    const meta = MAP_MODELS[projectedDepth() ? OUTLOOK_MODEL : activeModel];
-    const om = document.createElement('a');
-    om.href = 'https://open-meteo.com/en/docs/gfs-api';
-    om.target = '_blank';
-    om.rel = 'noreferrer';
-    om.textContent = `${meta.label} (${meta.resolution})`;
-    const cc = document.createElement('a');
-    cc.href = 'https://creativecommons.org/licenses/by/4.0/';
-    cc.target = '_blank';
-    cc.rel = 'noreferrer';
-    cc.textContent = 'CC BY 4.0';
-    status.append(om, ' via Open-Meteo (', cc, ')', document.createElement('br'), text);
+  function setDataStatus(text, notice = false) {
+    const model = MAP_MODELS[OUTLOOK_MODEL];
+    $('data-map-model').textContent = active === 'depth'
+      ? (projectedDepth() ? `Depth · ${model.label} (${model.resolution})` : 'Depth · NOAA NOHRSC analysis (~1 km)')
+      : '';
+    $('data-map-time').textContent = active === 'terrain' ? '' : text;
+    $('snow-status').textContent = active !== 'terrain' && notice ? text : '';
   }
 
   function readLayer(key, load) {
@@ -1065,13 +1044,13 @@ export function createSnowOverlay({
     if (projectedDepth()) {
       const at = depthValidAt();
       const hasDepth = data.cells.some(cell => Number.isFinite(cell.depthByTime.get(at)));
-      sourceLine(`${hasDepth ? 'Valid' : 'Depth unavailable for'} ${timestampFmt.format(at)} · Retrieved ${timestampFmt.format(data.retrievedAt)} · Coarse model grid`);
+      setDataStatus(`${hasDepth ? 'Valid' : 'Depth unavailable for'} ${timestampFmt.format(at)} · Retrieved ${timestampFmt.format(data.retrievedAt)}`, !hasDepth);
     } else if (active === 'depth') {
       const age = Date.now() - data.validAt;
       const suffix = age > 48 * HOUR ? ' · Older analysis' : data.partial ? ' · Partial coverage' : '';
-      sourceLine(`Valid ${timestampFmt.format(data.validAt)}${suffix}`);
+      setDataStatus(`Valid ${timestampFmt.format(data.validAt)}${suffix}`, Boolean(suffix));
     } else {
-      sourceLine(`Retrieved ${timestampFmt.format(data.retrievedAt)} · Model samples at requested elevations`);
+      setDataStatus(`Retrieved ${timestampFmt.format(data.retrievedAt)}`);
     }
   }
 
@@ -1098,7 +1077,7 @@ export function createSnowOverlay({
     data = null;
     rasterOverlay = null;
     scale = null;
-    sourceLine('Loading latest data…');
+    setDataStatus('Loading map data…', true);
     syncTimeline(true);
     updateSnowLevel();
     updateUI();
@@ -1123,7 +1102,7 @@ export function createSnowOverlay({
       loadPointForecast();
     } catch (error) {
       if (ticket !== requestId) return;
-      sourceLine('Data unavailable. ');
+      setDataStatus('Map data unavailable. ', true);
       const retry = document.createElement('button');
       retry.type = 'button';
       retry.className = 'source-retry';

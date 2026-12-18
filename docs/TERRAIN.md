@@ -8,6 +8,8 @@ The Palisades map includes the ridges and valleys around Olympic Valley and Alpi
 
 ## Data and licensing
 
+The map’s information control holds provider links, licenses, and forecast timestamps. A small weather-data link stays beside the map. The OpenStreetMap notice appears at startup and folds into the information panel after five seconds. [Open-Meteo license](https://open-meteo.com/en/license) · [OpenStreetMap attribution guidelines](https://osmfoundation.org/wiki/Attribution_Guidelines)
+
 Elevation was exported from the USGS elevation image service on 2026-12-16. The individual mountain grids have cells about 5 m east–west by 6 m north–south. The wider Utah grid uses cells about 11 m east–west by 15 m north–south. Source resolution varies, and slope, aspect, and contours are approximate. [USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program) · [Export service](https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer)
 
 The runs, lift lines, and named summits are from [OpenStreetMap](https://www.openstreetmap.org/copyright), retrieved on 2026-12-16. The distributed `frontend/<mountain>/ski.json` data is © OpenStreetMap contributors and is available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Resort maps remain the reference for official names, ratings, and extent. The community data describes mapped segments and may omit features. Terrain geometry alone cannot establish current conditions.

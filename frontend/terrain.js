@@ -53,6 +53,24 @@ $('mountain-meta').textContent = mountainMeta.subtitle;
 $('resort-site').href = mountainMeta.site;
 if (mountainMeta.linkLabel) $('resort-site').textContent = mountainMeta.linkLabel;
 
+const dataInformation = $('data-information');
+const attribution = $('map-attribution');
+const mapCredit = $('map-credit');
+setTimeout(() => {
+  if (document.activeElement === mapCredit) {
+    mapCredit.addEventListener('blur', () => { mapCredit.hidden = true; }, { once: true });
+  } else mapCredit.hidden = true;
+}, 5000);
+
+document.addEventListener('click', event => {
+  if (dataInformation.open && !attribution.contains(event.target)) dataInformation.open = false;
+});
+attribution.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !dataInformation.open) return;
+  dataInformation.open = false;
+  dataInformation.querySelector('summary').focus();
+});
+
 mountain.onchange = () => location.assign('?' + new URLSearchParams({ mountain: mountain.value }));
 
 const canvas = $('map');

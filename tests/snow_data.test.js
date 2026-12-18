@@ -330,6 +330,7 @@ test('elevationBandCells selects low, mid, and peak samples over the resort exte
 });
 
 test('fetchSpotComparison preserves explicit model errors alongside available models', async t => {
+  t.mock.method(Date, 'now', () => Date.UTC(2026, 11, 16, 22));
   t.mock.method(globalThis, 'fetch', async url => {
     const params = new URL(url).searchParams;
     const model = params.get('models');

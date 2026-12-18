@@ -31,7 +31,7 @@
       <option value="salt-lake-city">Salt Lake City</option>
     </select>
     <div class="mountain-sub">
-      <span id="mountain-meta">Sierra Nevada · 5 m USGS DEM</span>
+      <span id="mountain-meta">Sierra Nevada</span>
       <a id="resort-site" href="https://www.palisadestahoe.com/mountain-report" target="_blank" rel="noreferrer">Mountain report ↗</a>
     </div>
     <label id="resort-jump-control" hidden>
@@ -46,7 +46,7 @@
     <div class="hero-card" id="depth-card" hidden>
       <div class="hero-top">
         <span class="hero-kicker">ESTIMATED SNOW DEPTH</span>
-        <span class="hero-place" id="depth-provider">NOAA NOHRSC</span>
+        <span class="hero-place" id="depth-provider">Current analysis</span>
       </div>
       <div class="hero-value-row">
         <strong id="depth-hero">—</strong>
@@ -61,7 +61,7 @@
       <div class="chart-head">
         <div>
           <h1 id="snow-chart-title">Daily snowfall</h1>
-          <span id="snow-chart-max" class="muted"></span>
+          <span id="chart-location" class="muted"></span>
         </div>
         <div class="mode-switch" role="group" aria-label="Snowfall chart interval">
           <button type="button" id="chart-daily" aria-pressed="true">Daily</button>
@@ -158,9 +158,6 @@
 
   <div id="snow-status" role="status"></div>
   <div id="context-status" role="status"></div>
-  <footer>
-    Forecasts are model estimates at the listed locations and elevations.
-  </footer>
 </aside>
 
 <section id="viewer" aria-label="Interactive snowfall and terrain map">
@@ -177,7 +174,7 @@
 
     <div id="layers-popover" hidden role="region" aria-label="All overlays and terrain options">
       <div class="pop-group">
-        <div class="pop-title">Primary weather overlay</div>
+        <div class="pop-title">Weather layer</div>
         <div class="pop-pills" id="all-layer-pills">
           <button type="button" data-snow="total" aria-pressed="true">Snowfall</button>
           <button type="button" data-snow="depth" aria-pressed="false">Snow Depth</button>
@@ -191,10 +188,10 @@
       </div>
 
       <div class="pop-group">
-        <div class="pop-title">Stackable live overlays</div>
-        <label><input id="ctx-radar" type="checkbox">Live Radar (NOAA MRMS)</label>
-        <label><input id="ctx-satellite" type="checkbox">Satellite (NASA VIIRS)</label>
-        <label><input id="ctx-rock" type="checkbox">Cliffs &amp; Bare Rock (OSM)</label>
+        <div class="pop-title">Map overlays</div>
+        <label><input id="ctx-radar" type="checkbox">Radar</label>
+        <label><input id="ctx-satellite" type="checkbox">Satellite</label>
+        <label><input id="ctx-rock" type="checkbox">Cliffs &amp; bare rock</label>
         <label><input id="opt-badges" type="checkbox" checked>Value badges on map</label>
         <label><input id="opt-grid" type="checkbox">Show map sample cells</label>
       </div>
@@ -234,7 +231,27 @@
 
   <output id="cursor">Loading terrain…</output>
   <div id="scale"></div>
-  <div id="credits"><a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noreferrer">USGS 3DEP</a> · <a href="https://open-meteo.com/en/docs" target="_blank" rel="noreferrer">Open-Meteo</a> · <a href="https://www.noaa.gov/" target="_blank" rel="noreferrer">NOAA</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OSM</a></div>
+  <div id="map-attribution" aria-label="Map and weather data">
+    <a id="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
+    <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" aria-label="Weather data by Open-Meteo" title="Weather data by Open-Meteo">Weather data</a>
+    <details id="data-information">
+      <summary aria-label="Data information" title="Data information">ⓘ</summary>
+      <div id="data-information-panel">
+        <div id="data-details">
+          <p id="data-chart-model"></p>
+          <p id="data-map-model"></p>
+          <p id="data-map-time"></p>
+          <p id="data-overlay-time"></p>
+        </div>
+        <ul>
+          <li>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. AlpineIQ converts units and sums forecast intervals.</li>
+          <li>Terrain from <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noreferrer">USGS 3DEP</a>. Lifts, trails, peaks, and rock features from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>.</li>
+          <li><a href="https://www.nohrsc.noaa.gov/nsa/" target="_blank" rel="noreferrer">NOAA snow analysis</a> and <a href="https://mapservices.weather.noaa.gov/eventdriven/rest/services/radar/radar_base_reflectivity/MapServer" target="_blank" rel="noreferrer">NOAA radar</a>.</li>
+          <li>Satellite imagery from <a id="satellite-credit" href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noreferrer">NASA GIBS</a>, part of NASA’s Earth Science Data and Information System.</li>
+        </ul>
+      </div>
+    </details>
+  </div>
 </section>
 </main>
 </body>
