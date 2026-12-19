@@ -85,25 +85,27 @@ class ForecastApiTests(unittest.TestCase):
 
     def test_registry_lists_supported_and_unavailable_resorts(self):
         payload = self.client.get("/api/resorts").json()
-        self.assertEqual(payload["registry_reviewed_at"], "2026-12-16")
+        self.assertEqual(payload["registry_reviewed_at"], "2026-12-18")
         resorts = payload["resorts"]
         self.assertEqual(len(resorts), 19)
         enabled = [item["slug"] for item in resorts if item["forecast_available"]]
         self.assertEqual(enabled, [
-            "palisades-tahoe", "sierra-at-tahoe", "mammoth-mountain", "mt-bachelor",
+            "palisades-tahoe", "sugar-bowl", "diamond-peak", "homewood", "donner-ski-ranch",
+            "boreal", "mt-rose", "heavenly", "kirkwood", "northstar",
+            "sierra-at-tahoe", "mammoth-mountain", "mt-bachelor",
             "brighton", "solitude", "deer-valley", "alta", "snowbird",
         ])
         homewood = next(item for item in resorts if item["slug"] == "homewood")
         self.assertTrue(homewood["status"].startswith("Open for 2026/27 season"))
         self.assertTrue(homewood["status_source_url"])
-        self.assertFalse(homewood["coordinates"])
+        self.assertTrue(homewood["coordinates"])
 
     def test_unknown_model_and_unverified_resort_fail_explicitly(self):
         unknown_model = self.client.get(
             "/api/resorts/palisades-tahoe/forecast?models=unknown"
         )
         self.assertEqual(unknown_model.status_code, 422)
-        unavailable = self.client.get("/api/resorts/homewood/forecast")
+        unavailable = self.client.get("/api/resorts/alpine-meadows/forecast")
         self.assertEqual(unavailable.status_code, 409)
         self.assertIn("pending", unavailable.json()["detail"])
 

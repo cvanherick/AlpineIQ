@@ -4,11 +4,11 @@ AlpineIQ is an open mountain-weather forecasting and ski-intelligence project. I
 
 ## Snowfall map & terrain atlas
 
-The 2D and 3D map shows the daily or hourly snowfall chart beside the terrain. The chart uses named base, mid-mountain, and upper-mountain locations at Palisades Tahoe, Sierra-at-Tahoe, Mammoth Mountain, Mt. Bachelor, and five Utah resorts on one Wasatch map. Alpine Meadows is part of the Palisades terrain. Switch between new snowfall, current NOAA snow depth, and GFS depth forecasts through day 14. [Terrain and snow data](docs/TERRAIN.md)
+The 2D and 3D map opens on Lake Tahoe, from Donner Summit and Mt. Rose to Kirkwood. The snowfall chart shows daily or hourly forecasts at named base, mid-mountain, and upper-mountain points for 11 Tahoe resorts, Mammoth Mountain, Mt. Bachelor, and five Utah resorts. Alpine Meadows is part of Palisades Tahoe. Switch between new snowfall, current NOAA snow depth, and GFS depth forecasts through day 14. [Terrain and snow data](docs/TERRAIN.md)
 
 ## Current state
 
-- The FastAPI service supports separate named GFS, ECMWF, NBM, and RRFS forecasts through Open-Meteo for nine resort entries.
+- The FastAPI service supports separate named GFS, ECMWF, NBM, and RRFS forecasts through Open-Meteo for 18 resort entries.
 - Point forecasts carry their requested coordinates and elevations. The Palisades mid-mountain point uses a SNOTEL location as a proxy.
 - The local API appends raw forecast responses to SQLite as requests are served.
 - No custom model has been trained, and no forecast accuracy or backtest claim is available.

@@ -99,6 +99,7 @@ function normalizeInitialLayer(initial) {
 export function createSnowOverlay({
   bounds,
   resortBounds,
+  overview = false,
   rockUrl,
   timeZone = RESORT_TIME_ZONE,
   elevationAt,
@@ -636,7 +637,7 @@ export function createSnowOverlay({
       labels.append(tick);
     }
     colors.append(bar, labels);
-    const rangeLabel = focusedBounds ? 'Local range' : 'Resort range';
+    const rangeLabel = focusedBounds ? 'Local range' : overview ? 'Regional range' : 'Resort range';
     const rangeValues = range[0] === range[1] ? formatValue(range[0])
       : `${formatValue(range[0])} – ${formatValue(range[1])}`;
     unitNote.textContent = `${rangeLabel}: ${rangeValues}`;
@@ -1088,7 +1089,7 @@ export function createSnowOverlay({
       const fetched = active === 'depth'
         ? await (projectedDepth()
           ? readLayer('projected-depth', () => fetchProjectedDepth(bounds))
-          : readLayer('depth', () => fetchSnowDepth(bounds)))
+          : readLayer('depth', () => fetchSnowDepth(bounds, { targetCells: overview ? 480 : Infinity })))
         : await weather;
       if (ticket !== requestId) return;
       data = fetched;

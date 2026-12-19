@@ -130,16 +130,25 @@ async function depthMetadata() {
   return records[0].attributes;
 }
 
-function depthGrid(bounds, extent, step) {
+function depthGrid(bounds, extent, step, targetCells) {
   const [west, south, east, north] = bounds;
   const [x, y] = [extent.xmin, extent.ymax];
+  const firstRow = Math.floor((y - north) / step);
+  const lastRow = Math.ceil((y - south) / step);
+  const firstCol = Math.floor((west - x) / step);
+  const lastCol = Math.ceil((east - x) / step);
+  const count = (lastRow - firstRow) * (lastCol - firstCol);
+  const stride = Math.max(1, Math.ceil(Math.sqrt(count / targetCells)));
+  const displayStep = step * stride;
+  // Keep sample coordinates on the original NOAA pixel centers.
+  const center = step * (Math.floor(stride / 2) + .5);
   const cells = [];
-  for (let row = Math.floor((y - north) / step); row < Math.ceil((y - south) / step); row++) {
-    for (let col = Math.floor((west - x) / step); col < Math.ceil((east - x) / step); col++) {
+  for (let row = firstRow; row < lastRow; row += stride) {
+    for (let col = firstCol; col < lastCol; col += stride) {
       const left = x + col * step, top = y - row * step;
       cells.push({
-        lon: left + step / 2, lat: top - step / 2,
-        bounds: [left, top - step, left + step, top], depth: null,
+        lon: left + center, lat: top - center,
+        bounds: [left, top - displayStep, left + displayStep, top], depth: null,
       });
     }
   }
@@ -170,7 +179,7 @@ async function readDepthCells(cells, bounds, sourceId) {
   }
 }
 
-export async function fetchSnowDepth(bounds) {
+export async function fetchSnowDepth(bounds, { targetCells = Infinity } = {}) {
   const [source, layer] = await Promise.all([
     depthMetadata(), request(endpoint(DEPTH_URL, '3', { f: 'json' })),
   ]);
@@ -180,12 +189,17 @@ export async function fetchSnowDepth(bounds) {
       extent.spatialReference?.wkid !== 4269 || !(step > .008 && step < .009)) {
     throw new Error('Unsupported NOAA snow depth grid');
   }
-  const cells = depthGrid(bounds, extent, step);
-  const requests = [];
+  const cells = depthGrid(bounds, extent, step, targetCells);
+  const batches = [];
   for (let offset = 0; offset < cells.length; offset += 30) {
-    requests.push(readDepthCells(cells.slice(offset, offset + 30), bounds, source.objectid));
+    batches.push(cells.slice(offset, offset + 30));
   }
-  const results = await Promise.allSettled(requests);
+  let partial = false;
+  for (let offset = 0; offset < batches.length; offset += 4) {
+    const results = await Promise.allSettled(batches.slice(offset, offset + 4)
+      .map(batch => readDepthCells(batch, bounds, source.objectid)));
+    partial ||= results.some(result => result.status === 'rejected');
+  }
   if (!cells.some(cell => cell.depth !== null)) {
     throw new Error('NOAA returned no matching snow depth cells');
   }
@@ -195,7 +209,7 @@ export async function fetchSnowDepth(bounds) {
   }
   return {
     cells, sourceId: source.objectid, validAt: source.idp_validtime, retrievedAt: Date.now(),
-    units: 'm', partial: results.some(result => result.status === 'rejected'),
+    units: 'm', partial,
   };
 }
 

@@ -62,7 +62,7 @@ test('loads the static registry from the repository base path', async () => {
         return responseFor(payload);
       },
     });
-    assert.match(requestedUrl, /\/AlpineIQ\/data\/resorts\.json$/);
+    assert.equal(new URL(requestedUrl).pathname, '/AlpineIQ/data/resorts.json');
     assert.deepEqual(resorts, payload.resorts);
   } finally {
     if (originalDocument === undefined) delete globalThis.document;

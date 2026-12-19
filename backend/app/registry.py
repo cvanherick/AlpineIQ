@@ -10,8 +10,10 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
-REGISTRY_REVIEWED_AT = "2026-12-16"
+REGISTRY_REVIEWED_AT = "2026-12-18"
 TAHOE_REVIEWED_AT = "2026-12-11"
+TAHOE_MAP_SAMPLED_AT = "2026-12-18"
+EARLIER_MAP_SAMPLED_AT = "2026-12-16"
 STATUS_LABELS = {
     "open_for_2026_27_season": "Open for 2026/27 season",
     "closed_for_2026_27_season": "Closed for 2026/27 season",
@@ -104,20 +106,23 @@ def _resort(
     base_ft: int | None = None,
     summit_ft: int | None = None,
     summit_name: str = "summit",
+    *,
+    locations: list[dict[str, Any]] | None = None,
     **extra: Any,
 ) -> dict[str, Any]:
+    base = locations[0] if locations else None
     return {
         "slug": slug,
         "name": name,
         "region": "Lake Tahoe",
         "state": state,
-        "forecast_available": False,
+        "forecast_available": bool(locations),
         "operating_status": "open_for_2026_27_season",
         "status_checked_at": TAHOE_REVIEWED_AT,
         "status_source_url": status_url,
         "daily_conditions_url": conditions_url,
         "website": website,
-        "coordinates": None,
+        "coordinates": {key: base[key] for key in ("latitude", "longitude")} if base else None,
         "published_elevations": _published_elevations(
             base_ft, summit_ft, elevation_url, summit_name
         ),
@@ -126,9 +131,9 @@ def _resort(
             "daily_conditions": conditions_url,
             "resort_facts": elevation_url,
         },
-        "locations": [],
-        "metadata_reviewed_at": TAHOE_REVIEWED_AT,
-        "unavailable_reason": (
+        "locations": locations or [],
+        "metadata_reviewed_at": TAHOE_MAP_SAMPLED_AT if locations else TAHOE_REVIEWED_AT,
+        "unavailable_reason": None if locations else (
             "Season status and available resort statistics are recorded. Forecasts are pending "
             "a representative point with authoritative coordinates and elevation provenance."
         ),
@@ -141,14 +146,24 @@ _DEM_SOURCE = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevat
 
 def _lift_point(
     point_id: str, name: str, node: int, latitude: float, longitude: float, elevation_m: float,
+    sampled_at: str = EARLIER_MAP_SAMPLED_AT,
 ) -> dict[str, Any]:
     return {
         "id": point_id, "name": name, "latitude": latitude, "longitude": longitude,
         "elevation_m": elevation_m,
         "coordinate_source_url": f"https://www.openstreetmap.org/node/{node}",
         "elevation_source_url": _DEM_SOURCE,
-        "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+        "metadata_note": f"OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on {sampled_at}.",
     }
+
+
+def _tahoe_points(
+    base: tuple[str, int, float, float, float],
+    mid: tuple[str, int, float, float, float],
+    summit: tuple[str, int, float, float, float],
+) -> list[dict[str, Any]]:
+    return [_lift_point(point_id, *site, sampled_at=TAHOE_MAP_SAMPLED_AT)
+            for point_id, site in zip(("base", "mid", "summit"), (base, mid, summit))]
 
 
 def _atlas_resort(
@@ -161,7 +176,7 @@ def _atlas_resort(
         "forecast_available": True, "operating_status": "not_verified",
         "daily_conditions_url": report,
         "coordinates": {key: base[key] for key in ("latitude", "longitude")},
-        "locations": locations, "metadata_reviewed_at": REGISTRY_REVIEWED_AT,
+        "locations": locations, "metadata_reviewed_at": EARLIER_MAP_SAMPLED_AT,
         **extra,
     }
 
@@ -194,7 +209,7 @@ _RESORTS: list[dict[str, Any]] = [
             _lift_point("alpine-base", "Alpine Meadows · Summit Six base", 90076614, 39.1636117, -120.2392678, 2114),
             _lift_point("alpine-upper", "Alpine Meadows · Summit Six upper terminal", 90076619, 39.1507755, -120.2482237, 2588.9),
         ],
-        "metadata_reviewed_at": REGISTRY_REVIEWED_AT,
+        "metadata_reviewed_at": EARLIER_MAP_SAMPLED_AT,
     },
     _resort(
         "alpine-meadows", "Alpine Meadows", "California", "https://www.palisadestahoe.com/",
@@ -207,22 +222,42 @@ _RESORTS: list[dict[str, Any]] = [
         "sugar-bowl", "Sugar Bowl", "California", "https://www.sugarbowl.com/",
         "https://www.sugarbowl.com/hours", "https://www.sugarbowl.com/conditions",
         "https://www.sugarbowl.com/pressroom", 6883, 8383,
+        locations=_tahoe_points(
+            ("Mount Disney Express base", 90007144, 39.3037747, -120.3376375, 2118.9),
+            ("Mount Judah Express upper terminal", 460366986, 39.3057253, -120.3192511, 2389),
+            ("Mount Lincoln Express upper terminal", 90007151, 39.2882315, -120.3265932, 2547.9),
+        ),
     ),
     _resort(
         "diamond-peak", "Diamond Peak", "Nevada", "https://www.diamondpeak.com/",
         "https://www.diamondpeak.com/the-mountain/", "https://www.diamondpeak.com/the-mountain/",
         "https://www.diamondpeak.com/the-mountain/trail-map/", 6700, 8540,
+        locations=_tahoe_points(
+            ("Lodgepole Quad base", 460206722, 39.2534031, -119.92339, 2076.1),
+            ("Lakeview Quad upper terminal", 460206725, 39.2477843, -119.921849, 2274.1),
+            ("Crystal Express upper terminal", 459979194, 39.2581676, -119.901703, 2593),
+        ),
     ),
     _resort(
         "homewood", "Homewood Mountain Resort", "California", "https://skihomewood.com/",
         "https://skihomewood.com/", "https://skihomewood.com/snowreport/",
         "https://skihomewood.com/trailmap/", 6230, 7880,
+        locations=_tahoe_points(
+            ("Madden Chair base", 2635409674, 39.0845205, -120.1612781, 1906.4),
+            ("Madden Chair upper terminal", 2635409676, 39.0829571, -120.1739142, 2220.1),
+            ("Ellis Chair upper terminal", 2635419974, 39.0752164, -120.18377, 2401.5),
+        ),
     ),
     _resort(
         "donner-ski-ranch", "Donner Ski Ranch", "California", "https://www.donnerskiranch.com/",
         "https://www.donnerskiranch.com/liftstatus", "https://www.donnerskiranch.com/liftstatus",
         "https://www.donnerskiranch.com/about/",
         elevation_note="Resort states its highest peak is over 8,000 ft; an exact base/top pair was not found.",
+        locations=_tahoe_points(
+            ("Chairlift 1 base", 964482528, 39.3181931, -120.3306731, 2146.2),
+            ("Chairlift 4 upper terminal", 1981257329, 39.3215605, -120.3325288, 2236.4),
+            ("Chairlift 1 upper terminal", 89896188, 39.3217657, -120.3363318, 2359.9),
+        ),
     ),
     _resort(
         "boreal", "Boreal Mountain", "California", "https://www.rideboreal.com/",
@@ -230,11 +265,21 @@ _RESORTS: list[dict[str, Any]] = [
         "https://www.rideboreal.com/explore/facilities/hours-of-operation-winter/",
         "https://www.rideboreal.com/press-media/press-kit/",
         elevation_note="Exact base and summit elevations were not found in an official readable source.",
+        locations=_tahoe_points(
+            ("Accelerator base", 1981263319, 39.3358181, -120.3506972, 2183.7),
+            ("Castle Peak Quad upper terminal", 3395398923, 39.3334215, -120.3465484, 2244),
+            ("Accelerator upper terminal", 1981261533, 39.3303833, -120.3450427, 2341.6),
+        ),
     ),
     _resort(
         "mt-rose", "Mt. Rose", "Nevada", "https://skirose.com/",
         "https://skirose.com/snow-report/", "https://skirose.com/snow-report/",
         "https://skirose.com/the-mountain-web-cams/", 8260, 9700,
+        locations=_tahoe_points(
+            ("Northwest Express base", 460047753, 39.3266762, -119.8850774, 2508),
+            ("Galena upper terminal", 1859560241, 39.3166904, -119.8948341, 2676.9),
+            ("Zephyr Express upper terminal", 460046405, 39.3139565, -119.8830292, 2913.7),
+        ),
     ),
     _resort(
         "heavenly", "Heavenly", "California / Nevada", "https://www.skiheavenly.com/",
@@ -243,12 +288,22 @@ _RESORTS: list[dict[str, Any]] = [
         "https://www.skiheavenly.com/the-mountain/about-the-mountain/mountain-info.aspx",
         6657, 10067, "highest point",
         elevation_note="The published 6,657 ft base figure represents one base area; Heavenly has multiple base areas.",
+        locations=_tahoe_points(
+            ("Gunbarrel Express base", 3194464289, 38.9349556, -119.9397016, 2025.6),
+            ("Powderbowl Express upper terminal", 3194456561, 38.9204309, -119.9216855, 2688.3),
+            ("Sky Express upper terminal", 3194455614, 38.9173839, -119.9024159, 3032.9),
+        ),
     ),
     _resort(
         "kirkwood", "Kirkwood", "California", "https://www.kirkwood.com/",
         "https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status",
         "https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status",
         "https://www.kirkwood.com/travel-guide/kirkwood-california-snow.aspx", 7800, 9800,
+        locations=_tahoe_points(
+            ("Cornice Express base", 86284416, 38.6833343, -120.06797, 2381.3),
+            ("The Reut upper terminal", 2635330502, 38.6725806, -120.0648, 2650),
+            ("The Wall upper terminal", 2635330505, 38.6676854, -120.064926, 2884.5),
+        ),
     ),
     _resort(
         "northstar", "Northstar California", "California", "https://www.northstarcalifornia.com/",
@@ -256,6 +311,11 @@ _RESORTS: list[dict[str, Any]] = [
         "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status",
         "https://www.northstarcalifornia.com/the-mountain/about-the-mountain/mountain-info.aspx",
         6330, 8610, "highest point",
+        locations=_tahoe_points(
+            ("Village Express base", 460361555, 39.2740142, -120.119448, 1939.2),
+            ("Tahoe Zephyr Express upper terminal", 460361543, 39.254285, -120.139265, 2413.5),
+            ("Comstock Express upper terminal", 460361548, 39.2414156, -120.139567, 2622.5),
+        ),
     ),
     _atlas_resort(
         "sierra-at-tahoe", "Sierra-at-Tahoe", "California", "Lake Tahoe", "America/Los_Angeles",

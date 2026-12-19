@@ -127,8 +127,9 @@ export function isGitHubPages() {
 }
 
 export async function fetchResortRegistry({ staticMode = isGitHubPages(), fetchImpl = globalThis.fetch } = {}) {
-  const relativePath = staticMode ? 'data/resorts.json' : 'api/resorts';
+  const relativePath = staticMode ? 'data/resorts.json?v=2026-12-18' : 'api/resorts';
   const response = await fetchImpl(new URL(relativePath, globalThis.document.baseURI), {
+    cache: 'no-cache',
     headers: { Accept: 'application/json' },
   });
   if (!response.ok) throw new Error(`Resort registry returned HTTP ${response.status}.`);

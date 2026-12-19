@@ -208,6 +208,38 @@ test('numeric depth cells match returned coordinates even when results are reord
   assert.deepEqual(data.cells.slice(0, 3).map(cell => cell.depth), [.42, 0, null]);
 });
 
+test('regional depth samples a bounded number of original NOAA pixel centers', async t => {
+  const step = 1 / 120;
+  const west = -120.47;
+  const north = 39.4;
+  let batches = 0;
+  t.mock.method(globalThis, 'fetch', async url => {
+    const endpoint = new URL(url);
+    if (endpoint.pathname.endsWith('/query')) {
+      return Response.json({ features: [{ attributes: {
+        objectid: 5, idp_validtime: 1797422400000, lowps: step,
+      } }] });
+    }
+    if (endpoint.pathname.endsWith('/3')) {
+      return Response.json({ extent: { xmin: west, ymax: north, spatialReference: { wkid: 4269 } } });
+    }
+    batches++;
+    const { points } = JSON.parse(endpoint.searchParams.get('geometry'));
+    assert.ok(points.length <= 30);
+    return Response.json({ results: points.map(([x, y]) => ({
+      layerId: 3, geometry: { x, y }, attributes: { objectid: 5, 'Service Pixel Value': '0.42' },
+    })) });
+  });
+  const { cells, partial } = await fetchSnowDepth([west, 38.62, -119.82, north], { targetCells: 480 });
+  assert.ok(batches <= 17);
+  assert.equal(partial, false);
+  for (const { lon, lat, depth } of cells) {
+    assert.ok(Math.abs((lon - west) / step % 1 - .5) < 1e-6);
+    assert.ok(Math.abs((north - lat) / step % 1 - .5) < 1e-6);
+    assert.equal(depth, .42);
+  }
+});
+
 test('two-week GFS outlook uses complete Pacific calendar days and preserves missing totals', async t => {
   t.mock.method(Date, 'now', () => Date.UTC(2026, 11, 17, 3));
   t.mock.method(globalThis, 'fetch', async url => {

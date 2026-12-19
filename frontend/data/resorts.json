@@ -1,5 +1,5 @@
 {
-  "registry_reviewed_at": "2026-12-16",
+  "registry_reviewed_at": "2026-12-18",
   "resorts": [
     {
       "slug": "palisades-tahoe",
@@ -78,7 +78,7 @@
           "elevation_m": 2114,
           "coordinate_source_url": "https://www.openstreetmap.org/node/90076614",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         },
         {
           "id": "alpine-upper",
@@ -88,7 +88,7 @@
           "elevation_m": 2588.9,
           "coordinate_source_url": "https://www.openstreetmap.org/node/90076619",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         }
       ],
       "metadata_reviewed_at": "2026-12-16",
@@ -133,7 +133,7 @@
           "elevation_m": 2114,
           "latitude": 39.1636117,
           "longitude": -120.2392678,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/90076614",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
@@ -143,7 +143,7 @@
           "elevation_m": 2588.9,
           "latitude": 39.1507755,
           "longitude": -120.2482237,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/90076619",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         }
@@ -195,13 +195,16 @@
       "name": "Sugar Bowl",
       "region": "Lake Tahoe",
       "state": "California",
-      "forecast_available": false,
+      "forecast_available": true,
       "operating_status": "open_for_2026_27_season",
       "status_checked_at": "2026-12-11",
       "status_source_url": "https://www.sugarbowl.com/hours",
       "daily_conditions_url": "https://www.sugarbowl.com/conditions",
       "website": "https://www.sugarbowl.com/",
-      "coordinates": null,
+      "coordinates": {
+        "latitude": 39.3037747,
+        "longitude": -120.3376375
+      },
       "published_elevations": {
         "base": {
           "feet": 6883,
@@ -220,27 +223,92 @@
         "daily_conditions": "https://www.sugarbowl.com/conditions",
         "resort_facts": "https://www.sugarbowl.com/pressroom"
       },
-      "locations": [],
-      "metadata_reviewed_at": "2026-12-11",
-      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "locations": [
+        {
+          "id": "base",
+          "name": "Mount Disney Express base",
+          "latitude": 39.3037747,
+          "longitude": -120.3376375,
+          "elevation_m": 2118.9,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/90007144",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "mid",
+          "name": "Mount Judah Express upper terminal",
+          "latitude": 39.3057253,
+          "longitude": -120.3192511,
+          "elevation_m": 2389,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460366986",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "summit",
+          "name": "Mount Lincoln Express upper terminal",
+          "latitude": 39.2882315,
+          "longitude": -120.3265932,
+          "elevation_m": 2547.9,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/90007151",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-18",
+      "unavailable_reason": null,
       "status": "Open for 2026/27 season (checked 2026-12-11)",
       "status_source": "https://www.sugarbowl.com/hours",
       "operations_url": "https://www.sugarbowl.com/conditions",
-      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
-      "elevation_points": []
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "Mount Disney Express base",
+          "elevation_m": 2118.9,
+          "latitude": 39.3037747,
+          "longitude": -120.3376375,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/90007144",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "mid",
+          "name": "Mount Judah Express upper terminal",
+          "elevation_m": 2389,
+          "latitude": 39.3057253,
+          "longitude": -120.3192511,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460366986",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "summit",
+          "name": "Mount Lincoln Express upper terminal",
+          "elevation_m": 2547.9,
+          "latitude": 39.2882315,
+          "longitude": -120.3265932,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/90007151",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        }
+      ]
     },
     {
       "slug": "diamond-peak",
       "name": "Diamond Peak",
       "region": "Lake Tahoe",
       "state": "Nevada",
-      "forecast_available": false,
+      "forecast_available": true,
       "operating_status": "open_for_2026_27_season",
       "status_checked_at": "2026-12-11",
       "status_source_url": "https://www.diamondpeak.com/the-mountain/",
       "daily_conditions_url": "https://www.diamondpeak.com/the-mountain/",
       "website": "https://www.diamondpeak.com/",
-      "coordinates": null,
+      "coordinates": {
+        "latitude": 39.2534031,
+        "longitude": -119.92339
+      },
       "published_elevations": {
         "base": {
           "feet": 6700,
@@ -259,27 +327,92 @@
         "daily_conditions": "https://www.diamondpeak.com/the-mountain/",
         "resort_facts": "https://www.diamondpeak.com/the-mountain/trail-map/"
       },
-      "locations": [],
-      "metadata_reviewed_at": "2026-12-11",
-      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "locations": [
+        {
+          "id": "base",
+          "name": "Lodgepole Quad base",
+          "latitude": 39.2534031,
+          "longitude": -119.92339,
+          "elevation_m": 2076.1,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460206722",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "mid",
+          "name": "Lakeview Quad upper terminal",
+          "latitude": 39.2477843,
+          "longitude": -119.921849,
+          "elevation_m": 2274.1,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460206725",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "summit",
+          "name": "Crystal Express upper terminal",
+          "latitude": 39.2581676,
+          "longitude": -119.901703,
+          "elevation_m": 2593,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/459979194",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-18",
+      "unavailable_reason": null,
       "status": "Open for 2026/27 season (checked 2026-12-11)",
       "status_source": "https://www.diamondpeak.com/the-mountain/",
       "operations_url": "https://www.diamondpeak.com/the-mountain/",
-      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
-      "elevation_points": []
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "Lodgepole Quad base",
+          "elevation_m": 2076.1,
+          "latitude": 39.2534031,
+          "longitude": -119.92339,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460206722",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "mid",
+          "name": "Lakeview Quad upper terminal",
+          "elevation_m": 2274.1,
+          "latitude": 39.2477843,
+          "longitude": -119.921849,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460206725",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "summit",
+          "name": "Crystal Express upper terminal",
+          "elevation_m": 2593,
+          "latitude": 39.2581676,
+          "longitude": -119.901703,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/459979194",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        }
+      ]
     },
     {
       "slug": "homewood",
       "name": "Homewood Mountain Resort",
       "region": "Lake Tahoe",
       "state": "California",
-      "forecast_available": false,
+      "forecast_available": true,
       "operating_status": "open_for_2026_27_season",
       "status_checked_at": "2026-12-11",
       "status_source_url": "https://skihomewood.com/",
       "daily_conditions_url": "https://skihomewood.com/snowreport/",
       "website": "https://skihomewood.com/",
-      "coordinates": null,
+      "coordinates": {
+        "latitude": 39.0845205,
+        "longitude": -120.1612781
+      },
       "published_elevations": {
         "base": {
           "feet": 6230,
@@ -298,83 +431,278 @@
         "daily_conditions": "https://skihomewood.com/snowreport/",
         "resort_facts": "https://skihomewood.com/trailmap/"
       },
-      "locations": [],
-      "metadata_reviewed_at": "2026-12-11",
-      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "locations": [
+        {
+          "id": "base",
+          "name": "Madden Chair base",
+          "latitude": 39.0845205,
+          "longitude": -120.1612781,
+          "elevation_m": 1906.4,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/2635409674",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "mid",
+          "name": "Madden Chair upper terminal",
+          "latitude": 39.0829571,
+          "longitude": -120.1739142,
+          "elevation_m": 2220.1,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/2635409676",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "summit",
+          "name": "Ellis Chair upper terminal",
+          "latitude": 39.0752164,
+          "longitude": -120.18377,
+          "elevation_m": 2401.5,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/2635419974",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-18",
+      "unavailable_reason": null,
       "status": "Open for 2026/27 season (checked 2026-12-11)",
       "status_source": "https://skihomewood.com/",
       "operations_url": "https://skihomewood.com/snowreport/",
-      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
-      "elevation_points": []
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "Madden Chair base",
+          "elevation_m": 1906.4,
+          "latitude": 39.0845205,
+          "longitude": -120.1612781,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/2635409674",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "mid",
+          "name": "Madden Chair upper terminal",
+          "elevation_m": 2220.1,
+          "latitude": 39.0829571,
+          "longitude": -120.1739142,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/2635409676",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "summit",
+          "name": "Ellis Chair upper terminal",
+          "elevation_m": 2401.5,
+          "latitude": 39.0752164,
+          "longitude": -120.18377,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/2635419974",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        }
+      ]
     },
     {
       "slug": "donner-ski-ranch",
       "name": "Donner Ski Ranch",
       "region": "Lake Tahoe",
       "state": "California",
-      "forecast_available": false,
+      "forecast_available": true,
       "operating_status": "open_for_2026_27_season",
       "status_checked_at": "2026-12-11",
       "status_source_url": "https://www.donnerskiranch.com/liftstatus",
       "daily_conditions_url": "https://www.donnerskiranch.com/liftstatus",
       "website": "https://www.donnerskiranch.com/",
-      "coordinates": null,
+      "coordinates": {
+        "latitude": 39.3181931,
+        "longitude": -120.3306731
+      },
       "published_elevations": null,
       "sources": {
         "season_status": "https://www.donnerskiranch.com/liftstatus",
         "daily_conditions": "https://www.donnerskiranch.com/liftstatus",
         "resort_facts": "https://www.donnerskiranch.com/about/"
       },
-      "locations": [],
-      "metadata_reviewed_at": "2026-12-11",
-      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "locations": [
+        {
+          "id": "base",
+          "name": "Chairlift 1 base",
+          "latitude": 39.3181931,
+          "longitude": -120.3306731,
+          "elevation_m": 2146.2,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/964482528",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "mid",
+          "name": "Chairlift 4 upper terminal",
+          "latitude": 39.3215605,
+          "longitude": -120.3325288,
+          "elevation_m": 2236.4,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/1981257329",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "summit",
+          "name": "Chairlift 1 upper terminal",
+          "latitude": 39.3217657,
+          "longitude": -120.3363318,
+          "elevation_m": 2359.9,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/89896188",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-18",
+      "unavailable_reason": null,
       "elevation_note": "Resort states its highest peak is over 8,000 ft; an exact base/top pair was not found.",
       "status": "Open for 2026/27 season (checked 2026-12-11)",
       "status_source": "https://www.donnerskiranch.com/liftstatus",
       "operations_url": "https://www.donnerskiranch.com/liftstatus",
-      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
-      "elevation_points": []
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "Chairlift 1 base",
+          "elevation_m": 2146.2,
+          "latitude": 39.3181931,
+          "longitude": -120.3306731,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/964482528",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "mid",
+          "name": "Chairlift 4 upper terminal",
+          "elevation_m": 2236.4,
+          "latitude": 39.3215605,
+          "longitude": -120.3325288,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/1981257329",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "summit",
+          "name": "Chairlift 1 upper terminal",
+          "elevation_m": 2359.9,
+          "latitude": 39.3217657,
+          "longitude": -120.3363318,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/89896188",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        }
+      ]
     },
     {
       "slug": "boreal",
       "name": "Boreal Mountain",
       "region": "Lake Tahoe",
       "state": "California",
-      "forecast_available": false,
+      "forecast_available": true,
       "operating_status": "open_for_2026_27_season",
       "status_checked_at": "2026-12-11",
       "status_source_url": "https://www.rideboreal.com/explore/facilities/hours-of-operation-winter/",
       "daily_conditions_url": "https://www.rideboreal.com/explore/facilities/hours-of-operation-winter/",
       "website": "https://www.rideboreal.com/",
-      "coordinates": null,
+      "coordinates": {
+        "latitude": 39.3358181,
+        "longitude": -120.3506972
+      },
       "published_elevations": null,
       "sources": {
         "season_status": "https://www.rideboreal.com/explore/facilities/hours-of-operation-winter/",
         "daily_conditions": "https://www.rideboreal.com/explore/facilities/hours-of-operation-winter/",
         "resort_facts": "https://www.rideboreal.com/press-media/press-kit/"
       },
-      "locations": [],
-      "metadata_reviewed_at": "2026-12-11",
-      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "locations": [
+        {
+          "id": "base",
+          "name": "Accelerator base",
+          "latitude": 39.3358181,
+          "longitude": -120.3506972,
+          "elevation_m": 2183.7,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/1981263319",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "mid",
+          "name": "Castle Peak Quad upper terminal",
+          "latitude": 39.3334215,
+          "longitude": -120.3465484,
+          "elevation_m": 2244,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/3395398923",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "summit",
+          "name": "Accelerator upper terminal",
+          "latitude": 39.3303833,
+          "longitude": -120.3450427,
+          "elevation_m": 2341.6,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/1981261533",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-18",
+      "unavailable_reason": null,
       "elevation_note": "Exact base and summit elevations were not found in an official readable source.",
       "status": "Open for 2026/27 season (checked 2026-12-11)",
       "status_source": "https://www.rideboreal.com/explore/facilities/hours-of-operation-winter/",
       "operations_url": "https://www.rideboreal.com/explore/facilities/hours-of-operation-winter/",
-      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
-      "elevation_points": []
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "Accelerator base",
+          "elevation_m": 2183.7,
+          "latitude": 39.3358181,
+          "longitude": -120.3506972,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/1981263319",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "mid",
+          "name": "Castle Peak Quad upper terminal",
+          "elevation_m": 2244,
+          "latitude": 39.3334215,
+          "longitude": -120.3465484,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/3395398923",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "summit",
+          "name": "Accelerator upper terminal",
+          "elevation_m": 2341.6,
+          "latitude": 39.3303833,
+          "longitude": -120.3450427,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/1981261533",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        }
+      ]
     },
     {
       "slug": "mt-rose",
       "name": "Mt. Rose",
       "region": "Lake Tahoe",
       "state": "Nevada",
-      "forecast_available": false,
+      "forecast_available": true,
       "operating_status": "open_for_2026_27_season",
       "status_checked_at": "2026-12-11",
       "status_source_url": "https://skirose.com/snow-report/",
       "daily_conditions_url": "https://skirose.com/snow-report/",
       "website": "https://skirose.com/",
-      "coordinates": null,
+      "coordinates": {
+        "latitude": 39.3266762,
+        "longitude": -119.8850774
+      },
       "published_elevations": {
         "base": {
           "feet": 8260,
@@ -393,27 +721,92 @@
         "daily_conditions": "https://skirose.com/snow-report/",
         "resort_facts": "https://skirose.com/the-mountain-web-cams/"
       },
-      "locations": [],
-      "metadata_reviewed_at": "2026-12-11",
-      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "locations": [
+        {
+          "id": "base",
+          "name": "Northwest Express base",
+          "latitude": 39.3266762,
+          "longitude": -119.8850774,
+          "elevation_m": 2508,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460047753",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "mid",
+          "name": "Galena upper terminal",
+          "latitude": 39.3166904,
+          "longitude": -119.8948341,
+          "elevation_m": 2676.9,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/1859560241",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "summit",
+          "name": "Zephyr Express upper terminal",
+          "latitude": 39.3139565,
+          "longitude": -119.8830292,
+          "elevation_m": 2913.7,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460046405",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-18",
+      "unavailable_reason": null,
       "status": "Open for 2026/27 season (checked 2026-12-11)",
       "status_source": "https://skirose.com/snow-report/",
       "operations_url": "https://skirose.com/snow-report/",
-      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
-      "elevation_points": []
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "Northwest Express base",
+          "elevation_m": 2508,
+          "latitude": 39.3266762,
+          "longitude": -119.8850774,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460047753",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "mid",
+          "name": "Galena upper terminal",
+          "elevation_m": 2676.9,
+          "latitude": 39.3166904,
+          "longitude": -119.8948341,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/1859560241",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "summit",
+          "name": "Zephyr Express upper terminal",
+          "elevation_m": 2913.7,
+          "latitude": 39.3139565,
+          "longitude": -119.8830292,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460046405",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        }
+      ]
     },
     {
       "slug": "heavenly",
       "name": "Heavenly",
       "region": "Lake Tahoe",
       "state": "California / Nevada",
-      "forecast_available": false,
+      "forecast_available": true,
       "operating_status": "open_for_2026_27_season",
       "status_checked_at": "2026-12-11",
       "status_source_url": "https://www.skiheavenly.com/explore-the-resort/about-the-resort/hours-of-operation",
       "daily_conditions_url": "https://www.skiheavenly.com/explore-the-resort/about-the-resort/hours-of-operation",
       "website": "https://www.skiheavenly.com/",
-      "coordinates": null,
+      "coordinates": {
+        "latitude": 38.9349556,
+        "longitude": -119.9397016
+      },
       "published_elevations": {
         "base": {
           "feet": 6657,
@@ -432,28 +825,93 @@
         "daily_conditions": "https://www.skiheavenly.com/explore-the-resort/about-the-resort/hours-of-operation",
         "resort_facts": "https://www.skiheavenly.com/the-mountain/about-the-mountain/mountain-info.aspx"
       },
-      "locations": [],
-      "metadata_reviewed_at": "2026-12-11",
-      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "locations": [
+        {
+          "id": "base",
+          "name": "Gunbarrel Express base",
+          "latitude": 38.9349556,
+          "longitude": -119.9397016,
+          "elevation_m": 2025.6,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/3194464289",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "mid",
+          "name": "Powderbowl Express upper terminal",
+          "latitude": 38.9204309,
+          "longitude": -119.9216855,
+          "elevation_m": 2688.3,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/3194456561",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "summit",
+          "name": "Sky Express upper terminal",
+          "latitude": 38.9173839,
+          "longitude": -119.9024159,
+          "elevation_m": 3032.9,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/3194455614",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-18",
+      "unavailable_reason": null,
       "elevation_note": "The published 6,657 ft base figure represents one base area; Heavenly has multiple base areas.",
       "status": "Open for 2026/27 season (checked 2026-12-11)",
       "status_source": "https://www.skiheavenly.com/explore-the-resort/about-the-resort/hours-of-operation",
       "operations_url": "https://www.skiheavenly.com/explore-the-resort/about-the-resort/hours-of-operation",
-      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
-      "elevation_points": []
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "Gunbarrel Express base",
+          "elevation_m": 2025.6,
+          "latitude": 38.9349556,
+          "longitude": -119.9397016,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/3194464289",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "mid",
+          "name": "Powderbowl Express upper terminal",
+          "elevation_m": 2688.3,
+          "latitude": 38.9204309,
+          "longitude": -119.9216855,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/3194456561",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "summit",
+          "name": "Sky Express upper terminal",
+          "elevation_m": 3032.9,
+          "latitude": 38.9173839,
+          "longitude": -119.9024159,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/3194455614",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        }
+      ]
     },
     {
       "slug": "kirkwood",
       "name": "Kirkwood",
       "region": "Lake Tahoe",
       "state": "California",
-      "forecast_available": false,
+      "forecast_available": true,
       "operating_status": "open_for_2026_27_season",
       "status_checked_at": "2026-12-11",
       "status_source_url": "https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status",
       "daily_conditions_url": "https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status",
       "website": "https://www.kirkwood.com/",
-      "coordinates": null,
+      "coordinates": {
+        "latitude": 38.6833343,
+        "longitude": -120.06797
+      },
       "published_elevations": {
         "base": {
           "feet": 7800,
@@ -472,27 +930,92 @@
         "daily_conditions": "https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status",
         "resort_facts": "https://www.kirkwood.com/travel-guide/kirkwood-california-snow.aspx"
       },
-      "locations": [],
-      "metadata_reviewed_at": "2026-12-11",
-      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "locations": [
+        {
+          "id": "base",
+          "name": "Cornice Express base",
+          "latitude": 38.6833343,
+          "longitude": -120.06797,
+          "elevation_m": 2381.3,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/86284416",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "mid",
+          "name": "The Reut upper terminal",
+          "latitude": 38.6725806,
+          "longitude": -120.0648,
+          "elevation_m": 2650,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/2635330502",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "summit",
+          "name": "The Wall upper terminal",
+          "latitude": 38.6676854,
+          "longitude": -120.064926,
+          "elevation_m": 2884.5,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/2635330505",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-18",
+      "unavailable_reason": null,
       "status": "Open for 2026/27 season (checked 2026-12-11)",
       "status_source": "https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status",
       "operations_url": "https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status",
-      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
-      "elevation_points": []
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "Cornice Express base",
+          "elevation_m": 2381.3,
+          "latitude": 38.6833343,
+          "longitude": -120.06797,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/86284416",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "mid",
+          "name": "The Reut upper terminal",
+          "elevation_m": 2650,
+          "latitude": 38.6725806,
+          "longitude": -120.0648,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/2635330502",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "summit",
+          "name": "The Wall upper terminal",
+          "elevation_m": 2884.5,
+          "latitude": 38.6676854,
+          "longitude": -120.064926,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/2635330505",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        }
+      ]
     },
     {
       "slug": "northstar",
       "name": "Northstar California",
       "region": "Lake Tahoe",
       "state": "California",
-      "forecast_available": false,
+      "forecast_available": true,
       "operating_status": "open_for_2026_27_season",
       "status_checked_at": "2026-12-11",
       "status_source_url": "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status",
       "daily_conditions_url": "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status",
       "website": "https://www.northstarcalifornia.com/",
-      "coordinates": null,
+      "coordinates": {
+        "latitude": 39.2740142,
+        "longitude": -120.119448
+      },
       "published_elevations": {
         "base": {
           "feet": 6330,
@@ -511,14 +1034,76 @@
         "daily_conditions": "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status",
         "resort_facts": "https://www.northstarcalifornia.com/the-mountain/about-the-mountain/mountain-info.aspx"
       },
-      "locations": [],
-      "metadata_reviewed_at": "2026-12-11",
-      "unavailable_reason": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
+      "locations": [
+        {
+          "id": "base",
+          "name": "Village Express base",
+          "latitude": 39.2740142,
+          "longitude": -120.119448,
+          "elevation_m": 1939.2,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460361555",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "mid",
+          "name": "Tahoe Zephyr Express upper terminal",
+          "latitude": 39.254285,
+          "longitude": -120.139265,
+          "elevation_m": 2413.5,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460361543",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        },
+        {
+          "id": "summit",
+          "name": "Comstock Express upper terminal",
+          "latitude": 39.2414156,
+          "longitude": -120.139567,
+          "elevation_m": 2622.5,
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460361548",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18."
+        }
+      ],
+      "metadata_reviewed_at": "2026-12-18",
+      "unavailable_reason": null,
       "status": "Open for 2026/27 season (checked 2026-12-11)",
       "status_source": "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status",
       "operations_url": "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status",
-      "forecast_message": "Season status and available resort statistics are recorded. Forecasts are pending a representative point with authoritative coordinates and elevation provenance.",
-      "elevation_points": []
+      "forecast_message": null,
+      "elevation_points": [
+        {
+          "id": "base",
+          "name": "Village Express base",
+          "elevation_m": 1939.2,
+          "latitude": 39.2740142,
+          "longitude": -120.119448,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460361555",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "mid",
+          "name": "Tahoe Zephyr Express upper terminal",
+          "elevation_m": 2413.5,
+          "latitude": 39.254285,
+          "longitude": -120.139265,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460361543",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        },
+        {
+          "id": "summit",
+          "name": "Comstock Express upper terminal",
+          "elevation_m": 2622.5,
+          "latitude": 39.2414156,
+          "longitude": -120.139567,
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-18.",
+          "coordinate_source_url": "https://www.openstreetmap.org/node/460361548",
+          "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+        }
+      ]
     },
     {
       "slug": "sierra-at-tahoe",
@@ -542,7 +1127,7 @@
           "elevation_m": 2026.3,
           "coordinate_source_url": "https://www.openstreetmap.org/node/460271573",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         },
         {
           "id": "mid",
@@ -552,7 +1137,7 @@
           "elevation_m": 2479.9,
           "coordinate_source_url": "https://www.openstreetmap.org/node/460271050",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         },
         {
           "id": "summit",
@@ -562,7 +1147,7 @@
           "elevation_m": 2695.3,
           "coordinate_source_url": "https://www.openstreetmap.org/node/460268549",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         }
       ],
       "metadata_reviewed_at": "2026-12-16",
@@ -598,7 +1183,7 @@
           "elevation_m": 2026.3,
           "latitude": 38.8008955,
           "longitude": -120.098523,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/460271573",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
@@ -608,7 +1193,7 @@
           "elevation_m": 2479.9,
           "latitude": 38.7898908,
           "longitude": -120.0805531,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/460271050",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
@@ -618,7 +1203,7 @@
           "elevation_m": 2695.3,
           "latitude": 38.7954853,
           "longitude": -120.063306,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/460268549",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         }
@@ -646,7 +1231,7 @@
           "elevation_m": 2468.5,
           "coordinate_source_url": "https://www.openstreetmap.org/node/369251388",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         },
         {
           "id": "mid",
@@ -656,7 +1241,7 @@
           "elevation_m": 2931.9,
           "coordinate_source_url": "https://www.openstreetmap.org/node/96939622",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         },
         {
           "id": "summit",
@@ -666,7 +1251,7 @@
           "elevation_m": 3361.8,
           "coordinate_source_url": "https://www.openstreetmap.org/node/96939624",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         }
       ],
       "metadata_reviewed_at": "2026-12-16",
@@ -681,7 +1266,7 @@
           "elevation_m": 2468.5,
           "latitude": 37.6365519,
           "longitude": -118.9903655,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/369251388",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
@@ -691,7 +1276,7 @@
           "elevation_m": 2931.9,
           "latitude": 37.6424998,
           "longitude": -119.030367,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/96939622",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
@@ -701,7 +1286,7 @@
           "elevation_m": 3361.8,
           "latitude": 37.6306485,
           "longitude": -119.033229,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/96939624",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         }
@@ -729,7 +1314,7 @@
           "elevation_m": 1941.5,
           "coordinate_source_url": "https://www.openstreetmap.org/node/8789706920",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         },
         {
           "id": "mid",
@@ -739,7 +1324,7 @@
           "elevation_m": 2357.1,
           "coordinate_source_url": "https://www.openstreetmap.org/node/481019563",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         },
         {
           "id": "summit",
@@ -749,7 +1334,7 @@
           "elevation_m": 2726.9,
           "coordinate_source_url": "https://www.openstreetmap.org/node/481019531",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         }
       ],
       "metadata_reviewed_at": "2026-12-16",
@@ -764,7 +1349,7 @@
           "elevation_m": 1941.5,
           "latitude": 44.0020176,
           "longitude": -121.6788061,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/8789706920",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
@@ -774,7 +1359,7 @@
           "elevation_m": 2357.1,
           "latitude": 43.9904053,
           "longitude": -121.6860262,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/481019563",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
@@ -784,7 +1369,7 @@
           "elevation_m": 2726.9,
           "latitude": 43.9775738,
           "longitude": -121.685874,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/481019531",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         }
@@ -812,7 +1397,7 @@
           "elevation_m": 2678.1,
           "coordinate_source_url": "https://www.openstreetmap.org/node/12086516307",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         },
         {
           "id": "mid",
@@ -822,7 +1407,7 @@
           "elevation_m": 2891.4,
           "coordinate_source_url": "https://www.openstreetmap.org/node/12086641245",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         },
         {
           "id": "summit",
@@ -832,7 +1417,7 @@
           "elevation_m": 3183.9,
           "coordinate_source_url": "https://www.openstreetmap.org/node/12086516351",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         }
       ],
       "metadata_reviewed_at": "2026-12-16",
@@ -847,7 +1432,7 @@
           "elevation_m": 2678.1,
           "latitude": 40.5971851,
           "longitude": -111.5844257,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/12086516307",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
@@ -857,7 +1442,7 @@
           "elevation_m": 2891.4,
           "latitude": 40.5908183,
           "longitude": -111.5782557,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/12086641245",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
@@ -867,7 +1452,7 @@
           "elevation_m": 3183.9,
           "latitude": 40.5926076,
           "longitude": -111.5616197,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/12086516351",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         }
@@ -895,7 +1480,7 @@
           "elevation_m": 2469.2,
           "coordinate_source_url": "https://www.openstreetmap.org/node/1510801216",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         },
         {
           "id": "mid",
@@ -905,7 +1490,7 @@
           "elevation_m": 2753.8,
           "coordinate_source_url": "https://www.openstreetmap.org/node/12095811344",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         },
         {
           "id": "summit",
@@ -915,7 +1500,7 @@
           "elevation_m": 3051,
           "coordinate_source_url": "https://www.openstreetmap.org/node/12095742217",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         }
       ],
       "metadata_reviewed_at": "2026-12-16",
@@ -930,7 +1515,7 @@
           "elevation_m": 2469.2,
           "latitude": 40.6235642,
           "longitude": -111.598279,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/1510801216",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
@@ -940,7 +1525,7 @@
           "elevation_m": 2753.8,
           "latitude": 40.6138146,
           "longitude": -111.6016658,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/12095811344",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
@@ -950,7 +1535,7 @@
           "elevation_m": 3051,
           "latitude": 40.5988693,
           "longitude": -111.6064411,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/12095742217",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         }
@@ -978,7 +1563,7 @@
           "elevation_m": 2200.2,
           "coordinate_source_url": "https://www.openstreetmap.org/node/427143562",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         },
         {
           "id": "mid",
@@ -988,7 +1573,7 @@
           "elevation_m": 2478.1,
           "coordinate_source_url": "https://www.openstreetmap.org/node/427109028",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         },
         {
           "id": "summit",
@@ -998,7 +1583,7 @@
           "elevation_m": 2911.3,
           "coordinate_source_url": "https://www.openstreetmap.org/node/429425958",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         }
       ],
       "metadata_reviewed_at": "2026-12-16",
@@ -1013,7 +1598,7 @@
           "elevation_m": 2200.2,
           "latitude": 40.6376337,
           "longitude": -111.4793029,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/427143562",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
@@ -1023,7 +1608,7 @@
           "elevation_m": 2478.1,
           "latitude": 40.6211502,
           "longitude": -111.4886541,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/427109028",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
@@ -1033,7 +1618,7 @@
           "elevation_m": 2911.3,
           "latitude": 40.6123779,
           "longitude": -111.5275309,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/429425958",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         }
@@ -1061,7 +1646,7 @@
           "elevation_m": 2603.8,
           "coordinate_source_url": "https://www.openstreetmap.org/node/12086601660",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         },
         {
           "id": "mid",
@@ -1071,7 +1656,7 @@
           "elevation_m": 2879.5,
           "coordinate_source_url": "https://www.openstreetmap.org/node/1510040580",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         },
         {
           "id": "summit",
@@ -1081,7 +1666,7 @@
           "elevation_m": 3215.4,
           "coordinate_source_url": "https://www.openstreetmap.org/node/1509814217",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         }
       ],
       "metadata_reviewed_at": "2026-12-16",
@@ -1096,7 +1681,7 @@
           "elevation_m": 2603.8,
           "latitude": 40.5879626,
           "longitude": -111.637994,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/12086601660",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
@@ -1106,7 +1691,7 @@
           "elevation_m": 2879.5,
           "latitude": 40.5818921,
           "longitude": -111.6161189,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/1510040580",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
@@ -1116,7 +1701,7 @@
           "elevation_m": 3215.4,
           "latitude": 40.567215,
           "longitude": -111.628372,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/1509814217",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         }
@@ -1144,7 +1729,7 @@
           "elevation_m": 2466.7,
           "coordinate_source_url": "https://www.openstreetmap.org/node/83516850",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         },
         {
           "id": "mid",
@@ -1154,7 +1739,7 @@
           "elevation_m": 2903.7,
           "coordinate_source_url": "https://www.openstreetmap.org/node/12099817690",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         },
         {
           "id": "summit",
@@ -1164,7 +1749,7 @@
           "elevation_m": 3342.1,
           "coordinate_source_url": "https://www.openstreetmap.org/node/12099818211",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026."
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16."
         }
       ],
       "metadata_reviewed_at": "2026-12-16",
@@ -1179,7 +1764,7 @@
           "elevation_m": 2466.7,
           "latitude": 40.5810051,
           "longitude": -111.656343,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/83516850",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
@@ -1189,7 +1774,7 @@
           "elevation_m": 2903.7,
           "latitude": 40.5622272,
           "longitude": -111.6567301,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/12099817690",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         },
@@ -1199,7 +1784,7 @@
           "elevation_m": 3342.1,
           "latitude": 40.5610538,
           "longitude": -111.6452194,
-          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on Dec 16, 2026.",
+          "metadata_note": "OpenStreetMap lift endpoint with USGS 3DEP ground elevation sampled on 2026-12-16.",
           "coordinate_source_url": "https://www.openstreetmap.org/node/12099818211",
           "elevation_source_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
         }

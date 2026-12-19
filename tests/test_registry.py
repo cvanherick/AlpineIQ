@@ -16,7 +16,7 @@ class ResortRegistryTests(unittest.TestCase):
     def test_expansion_status_is_sourced_but_forecasts_wait_for_point_metadata(self):
         resorts = list_resorts()
         planned = [resort for resort in resorts if not resort["forecast_available"]]
-        self.assertGreaterEqual(len(planned), 10)
+        self.assertEqual([resort["slug"] for resort in planned], ["alpine-meadows"])
         for resort in planned:
             self.assertTrue(resort["status"].startswith("Open for 2026/27 season"))
             self.assertTrue(resort["status_source_url"])
@@ -24,6 +24,25 @@ class ResortRegistryTests(unittest.TestCase):
             self.assertIsNone(resort["coordinates"])
             self.assertFalse(resort["elevation_points"])
             self.assertIn("authoritative coordinates", resort["unavailable_reason"])
+
+    def test_tahoe_map_resorts_have_three_sourced_elevation_points(self):
+        resorts = list_resorts()
+        for resort in resorts:
+            if resort["region"] != "Lake Tahoe" or not resort["forecast_available"]:
+                continue
+            points = resort["locations"][:3]
+            self.assertEqual([point["id"] for point in points], ["base", "mid", "summit"])
+            self.assertEqual(
+                sorted({point["elevation_m"] for point in points}),
+                [point["elevation_m"] for point in points],
+            )
+            for point in points:
+                self.assertGreaterEqual(point["latitude"], 38.62)
+                self.assertLessEqual(point["latitude"], 39.40)
+                self.assertGreaterEqual(point["longitude"], -120.47)
+                self.assertLessEqual(point["longitude"], -119.82)
+                self.assertTrue(point["coordinate_source_url"])
+                self.assertTrue(point["elevation_source_url"])
 
     def test_registry_slugs_are_unique_and_published_elevations_are_separate(self):
         resorts = list_resorts()

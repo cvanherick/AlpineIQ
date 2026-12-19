@@ -7,6 +7,15 @@ const mountain = $('mountain');
 const params = new URLSearchParams(location.search);
 
 const resortMeta = {
+  tahoe: {
+    subtitle: 'California & Nevada',
+    forecast: 'palisades-tahoe',
+    overview: true,
+    resorts: [
+      'palisades-tahoe', 'sierra-at-tahoe', 'heavenly', 'northstar', 'kirkwood',
+      'mt-rose', 'diamond-peak', 'homewood', 'sugar-bowl', 'donner-ski-ranch', 'boreal',
+    ],
+  },
   palisades: {
     subtitle: 'Olympic Valley & Alpine Meadows · 6,200–9,050 ft',
     site: 'https://www.palisadestahoe.com/mountain-report',
@@ -39,9 +48,9 @@ const resortMeta = {
 };
 
 const requestedResort = params.get('resort');
-const resortMountain = Object.keys(resortMeta).find(key => (
-  [resortMeta[key].forecast, ...(resortMeta[key].resorts ?? [])].includes(requestedResort)
-));
+const resortMountain = Object.keys(resortMeta).find(key =>
+  !resortMeta[key].resorts && resortMeta[key].forecast === requestedResort,
+) || Object.keys(resortMeta).find(key => resortMeta[key].resorts?.includes(requestedResort));
 const requestedMountain = params.get('mountain') || resortMountain;
 const slug = requestedMountain === 'alpine-meadows' ? 'palisades' : requestedMountain;
 if (Object.hasOwn(resortMeta, slug)) mountain.value = slug;
@@ -50,8 +59,15 @@ document.title = mountain.selectedOptions[0].text + ' · AlpineIQ Snow Map';
 
 const mountainMeta = resortMeta[mountain.value];
 $('mountain-meta').textContent = mountainMeta.subtitle;
-$('resort-site').href = mountainMeta.site;
-if (mountainMeta.linkLabel) $('resort-site').textContent = mountainMeta.linkLabel;
+function setResortSite(url, label = 'Mountain report ↗') {
+  const link = $('resort-site');
+  link.hidden = !url;
+  if (!url) return;
+  link.href = url;
+  link.textContent = label;
+}
+setResortSite(mountainMeta.site, mountainMeta.linkLabel);
+if (mountainMeta.overview) $('resort-detail').textContent = 'Regional forecast';
 
 const dataInformation = $('data-information');
 const attribution = $('map-attribution');
@@ -103,7 +119,8 @@ async function get(file) {
 
 const resortSlugs = mountainMeta.resorts ?? [mountainMeta.forecast];
 const atlasResorts = fetchResortRegistry({ staticMode: true }).then(registry =>
-  resortSlugs.map(slug => registry.find(resort => resort.slug === slug)).filter(Boolean),
+  resortSlugs.map(slug => registry.find(resort => resort.slug === slug))
+    .filter(resort => resort?.forecast_available && resort.coordinates),
 ).catch(error => { console.warn('Could not load resort locations', error); return []; });
 
 Promise.all([...['relief.json', 'ski.json', 'height.bin'].map(get), atlasResorts])
@@ -113,7 +130,7 @@ Promise.all([...['relief.json', 'ski.json', 'height.bin'].map(get), atlasResorts
     $('cursor').textContent = 'Terrain failed to load. Refresh to retry.';
   });
 
-function init([meta, features, buffer, resorts]) {
+function init([meta, mapFeatures, buffer, resorts]) {
   const { width: w, height: h, west, north, dx, dy } = meta;
   const mx = 111320 * dx * Math.cos((north - h * dy / 2) * Math.PI / 180);
   const my = 111000 * dy;
@@ -135,12 +152,16 @@ function init([meta, features, buffer, resorts]) {
   const toCoords = ([x, y]) => [west + x / mx * dx, north - y / my * dy];
   const bounds = [west, north - h * dy, west + w * dx, north];
 
-  const runPoints = features.filter(feature => feature.kind === 'run').flatMap(feature => feature.points);
-  const longitudes = runPoints.map(([lon]) => lon);
-  const latitudes = runPoints.map(([, lat]) => lat);
-  const resortBounds = runPoints.length ? [
-    Math.min(...longitudes), Math.min(...latitudes), Math.max(...longitudes), Math.max(...latitudes),
-  ] : bounds;
+  const features = mapFeatures.filter(f => f.kind !== 'water' && f.kind !== 'place');
+  let resortBounds = bounds;
+  if (!mountainMeta.overview) {
+    const runPoints = features.filter(feature => feature.kind === 'run').flatMap(feature => feature.points);
+    const longitudes = runPoints.map(([lon]) => lon);
+    const latitudes = runPoints.map(([, lat]) => lat);
+    if (runPoints.length) resortBounds = [
+      Math.min(...longitudes), Math.min(...latitudes), Math.max(...longitudes), Math.max(...latitudes),
+    ];
+  }
 
   const angle = new Float32Array(z.length);
   const facing = new Uint8Array(z.length);
@@ -160,6 +181,7 @@ function init([meta, features, buffer, resorts]) {
   const snow = createSnowOverlay({
     bounds,
     resortBounds,
+    overview: mountainMeta.overview,
     rockUrl: root + 'rock.json',
     timeZone: mountainMeta.timeZone,
     toMap,
@@ -256,6 +278,19 @@ function init([meta, features, buffer, resorts]) {
       name: resort.name,
       point: toMap(resort.coordinates.longitude, resort.coordinates.latitude),
     }));
+  const places = mapFeatures.filter(f => f.kind === 'place').map(f => ({
+    name: f.name, point: toMap(...f.points[0]),
+  }));
+  const lake = mapFeatures.find(f => f.kind === 'water');
+  const shoreline = lake && new Path2D();
+  if (shoreline) {
+    for (const ring of lake.rings) {
+      shoreline.moveTo(...toMap(...ring[0]));
+      for (const point of ring.slice(1)) shoreline.lineTo(...toMap(...point));
+      shoreline.closePath();
+    }
+    places.unshift({ name: lake.name, point: toMap(-120.025, 39.09), water: true });
+  }
 
   const visible = f => $(f.kind)?.checked;
 
@@ -263,7 +298,7 @@ function init([meta, features, buffer, resorts]) {
   const scene = $('scene');
   const texture = document.createElement('canvas');
   texture.width = w > 1500 ? 2048 : 1024;
-  texture.height = 1024;
+  texture.height = mountainMeta.overview ? 2048 : 1024;
   let renderer;
   let show3D = false;
   let rotation = -.24;
@@ -305,7 +340,7 @@ function init([meta, features, buffer, resorts]) {
     base = Math.min(W / (w * mx), H / (h * my));
     if (reset || !previousBase) {
       const terrainFrame = [[0, 0], [w * mx, h * my]];
-      if (mountainMeta.terrainDetail) fit(terrainFrame, .94);
+      if (mountainMeta.terrainDetail || mountainMeta.overview) fit(terrainFrame, .94);
       else {
         const framePoints = features.filter(f => f.kind !== 'peak').flatMap(f => f.xy);
         fit(framePoints.length ? framePoints : terrainFrame);
@@ -324,7 +359,16 @@ function init([meta, features, buffer, resorts]) {
     target.rect(0, 0, w * mx, h * my);
     target.clip();
     target.drawImage(raster, 0, 0, w * mx, h * my);
+    if (shoreline) {
+      target.fillStyle = '#77a9bc';
+      target.fill(shoreline, 'evenodd');
+    }
     snow.paint(target);
+    if (shoreline) {
+      target.strokeStyle = '#245a6b';
+      target.lineWidth = 1.2 / strokeScale;
+      target.stroke(shoreline);
+    }
 
     if ($('run').checked || $('lift').checked) {
       target.lineCap = target.lineJoin = 'round';
@@ -371,18 +415,6 @@ function init([meta, features, buffer, resorts]) {
       ctx.restore();
     }
 
-    for (const f of active) {
-      if (f.kind !== 'peak') continue;
-      const [x, y] = project(f.xy[0]);
-      ctx.beginPath();
-      ctx.arc(x, y, 3.2, 0, 2 * Math.PI);
-      ctx.fillStyle = colors.peak;
-      ctx.fill();
-      ctx.strokeStyle = 'white';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
-
     const used = [
       [0, 0, 420, 74],
       [W - 65, 0, W, 240],
@@ -407,8 +439,22 @@ function init([meta, features, buffer, resorts]) {
       ctx.fillText(area.name, x, y - 9);
     }
 
+    for (const place of places) {
+      const [x, y] = project(place.point);
+      ctx.font = place.water ? 'italic 600 15px system-ui' : '600 11px system-ui';
+      const r = ctx.measureText(place.name).width / 2 + 5;
+      if (x < r || x > W - r || y < 16 || y > H - 5 ||
+          used.some(([l, t, a, b]) => x + r > l && x - r < a && y + 4 > t && y - 16 < b)) continue;
+      used.push([x - r, y - 16, x + r, y + 4]);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.strokeText(place.name, x, y);
+      ctx.fillStyle = '#102d37';
+      ctx.fillText(place.name, x, y);
+    }
+
     for (const f of active) {
-      if (f.kind !== 'peak') continue;
+      if (f.kind !== 'peak' || (mountainMeta.overview && scale < .028)) continue;
       const p = f.xy[0];
       const [x, y] = project(p);
       const label = '▲ ' + f.name + ' · ' + elev(altitude(p));
@@ -422,6 +468,13 @@ function init([meta, features, buffer, resorts]) {
       ctx.strokeText(label, x, y - 6);
       ctx.fillStyle = '#102d37';
       ctx.fillText(label, x, y - 6);
+      ctx.beginPath();
+      ctx.arc(x, y, 3.2, 0, 2 * Math.PI);
+      ctx.fillStyle = colors.peak;
+      ctx.fill();
+      ctx.strokeStyle = 'white';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
     }
 
     const cellThreshold = snow.active() === 'depth'
@@ -461,9 +514,14 @@ function init([meta, features, buffer, resorts]) {
       ctx.stroke();
     }
 
-    const dist = [1000, 500, 250, 100, 50, 25, 10, 5, 1].find(m => m * scale * (metric ? 1 : .3048) < 100);
-    $('scale').style.width = dist * scale * (metric ? 1 : .3048) + 'px';
-    $('scale').textContent = dist + (metric ? ' m' : ' ft');
+    const steps = metric ? [50000, 20000, 10000, 5000, 2000, 1000, 500, 250, 100, 50, 10, 1]
+      : [528000, 264000, 105600, 52800, 26400, 10560, 5280, 2000, 1000, 500, 250, 100, 50, 10, 1];
+    const unitScale = metric ? 1 : .3048;
+    const dist = steps.find(step => step * scale * unitScale <= 100);
+    const largeUnit = metric ? 1000 : 5280;
+    $('scale').style.width = dist * scale * unitScale + 'px';
+    $('scale').textContent = dist >= largeUnit ? dist / largeUnit + (metric ? ' km' : ' mi')
+      : dist + (metric ? ' m' : ' ft');
     $('scale').hidden = show3D;
     $('north').querySelector('span').style.transform = show3D ? `rotate(${-rotation}rad)` : '';
     inspect(W / 2, H / 2);
@@ -602,8 +660,7 @@ function init([meta, features, buffer, resorts]) {
   $('home').onclick = () => {
     $('resort-jump').value = '';
     snow.focusResort(mountainMeta.forecast);
-    $('resort-site').href = mountainMeta.site;
-    if (mountainMeta.linkLabel) $('resort-site').textContent = mountainMeta.linkLabel;
+    setResortSite(mountainMeta.site, mountainMeta.linkLabel);
     sampledPoint = null;
     snow.clearPoint();
     textureDirty = true;
@@ -623,8 +680,7 @@ function init([meta, features, buffer, resorts]) {
       }
       const { longitude, latitude } = resort.coordinates;
       snow.focusResort(resort.slug, true);
-      $('resort-site').href = resort.daily_conditions_url;
-      $('resort-site').textContent = 'Mountain report ↗';
+      setResortSite(resort.daily_conditions_url);
       [cx, cy] = toMap(longitude, latitude);
       scale = clamp(Math.min(W, H) / 3600, base, base * 16);
       snow.inspectResort(longitude, latitude, resort.name);
