@@ -1,5 +1,6 @@
 const DEPTH_URL = 'https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer';
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+const DEPTH_BATCH_SIZE = 72;
 export const FORECAST_MODEL = 'ncep_rrfs_conus';
 export const OUTLOOK_MODEL = 'gfs_global';
 export const TERRAIN_MODEL = 'ncep_nbm_conus';
@@ -191,15 +192,21 @@ export async function fetchSnowDepth(bounds, { targetCells = Infinity } = {}) {
   }
   const cells = depthGrid(bounds, extent, step, targetCells);
   const batches = [];
-  for (let offset = 0; offset < cells.length; offset += 30) {
-    batches.push(cells.slice(offset, offset + 30));
+  for (let offset = 0; offset < cells.length; offset += DEPTH_BATCH_SIZE) {
+    batches.push(cells.slice(offset, offset + DEPTH_BATCH_SIZE));
   }
+  let nextBatch = 0;
   let partial = false;
-  for (let offset = 0; offset < batches.length; offset += 4) {
-    const results = await Promise.allSettled(batches.slice(offset, offset + 4)
-      .map(batch => readDepthCells(batch, bounds, source.objectid)));
-    partial ||= results.some(result => result.status === 'rejected');
-  }
+  await Promise.all(Array.from({ length: Math.min(batches.length, 4) }, async () => {
+    while (nextBatch < batches.length) {
+      const batch = batches[nextBatch++];
+      try {
+        await readDepthCells(batch, bounds, source.objectid);
+      } catch {
+        partial = true;
+      }
+    }
+  }));
   if (!cells.some(cell => cell.depth !== null)) {
     throw new Error('NOAA returned no matching snow depth cells');
   }
@@ -253,7 +260,8 @@ async function requestForecast(cells, parameters) {
     latitude: coordinates('lat'), longitude: coordinates('lon'), elevation: coordinates('elevation'),
     ...parameters,
   });
-  const result = await request(FORECAST_URL + '?' + params);
+  // The forecast API accepts literal commas in coordinate and variable lists.
+  const result = await request(FORECAST_URL + '?' + params.toString().replaceAll('%2C', ','));
   const data = Array.isArray(result) ? result : [result];
   if (data.length !== cells.length) throw new Error('Forecast samples could not be matched to the map');
   return data;
@@ -503,10 +511,10 @@ export async function fetchSnowOutlook(bounds, elevationAt, modelId = OUTLOOK_MO
 }
 
 export async function fetchMapForecast(
-  modelId, bounds, elevationAt, timeZone = RESORT_TIME_ZONE, points = [], { snowLevel = false } = {},
+  modelId, bounds, elevationAt, timeZone = RESORT_TIME_ZONE, points = [], { snowLevel = false, overview = false } = {},
 ) {
   const detail = modelId === TERRAIN_MODEL || modelId === FORECAST_MODEL;
-  const cells = forecastGrid(bounds, elevationAt, detail ? 1250 : 2000, 120);
+  const cells = forecastGrid(bounds, elevationAt, detail ? 1250 : 2000, overview && detail ? 260 : 120);
   const locations = locationSamples(points);
   const fields = snowLevel && modelId === TERRAIN_MODEL
     ? { hourly: HOURLY_FIELDS + ',snowfall_height', daily: DAILY_FIELDS } : undefined;

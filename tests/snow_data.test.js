@@ -126,6 +126,35 @@ test('a tapped slope requests only snowfall for the selected coordinates and ele
   assert.equal(forecast.cell.snowfallByDate.get('2026-12-19'), 0);
 });
 
+test('the Tahoe forecast collects terrain elevations and snow levels in one denser request', async t => {
+  const retrievedAt = Date.UTC(2026, 11, 16, 18);
+  const validAt = retrievedAt + HOUR;
+  t.mock.method(Date, 'now', () => retrievedAt);
+  let requests = 0;
+  t.mock.method(globalThis, 'fetch', async url => {
+    requests++;
+    const params = new URL(url).searchParams;
+    assert.equal(params.get('models'), TERRAIN_MODEL);
+    assert.match(params.get('hourly'), /snowfall_height/);
+    const latitude = params.get('latitude').split(',').map(Number);
+    const longitude = params.get('longitude').split(',').map(Number);
+    const elevation = params.get('elevation').split(',').map(Number);
+    return Response.json(latitude.map((lat, i) => ({
+      latitude: lat, longitude: longitude[i], elevation: elevation[i], timezone: 'America/Los_Angeles',
+      hourly_units: { time: 'unixtime', snowfall: 'cm', precipitation: 'mm', snowfall_height: 'm' },
+      hourly: { time: [validAt / 1000], snowfall: [1], precipitation: [2], snowfall_height: [2200] },
+    })));
+  });
+  const bounds = [-120.47, 38.62, -119.82, 39.4];
+  const terrain = (_lon, lat) => lat > 39 ? 2300 : 1800;
+  const data = await fetchMapForecast(TERRAIN_MODEL, bounds, terrain, 'America/Los_Angeles', [],
+    { overview: true, snowLevel: true });
+  assert.equal(requests, 1);
+  assert.ok(data.cells.length > 230 && data.cells.length <= 260);
+  assert.ok(data.cells.every(cell => cell.elevation === terrain(cell.lon, cell.lat)));
+  assert.equal(snowLevelAt(data.cells[0], validAt), 2200);
+});
+
 test('GFS projected depth keeps physical depth and missing days distinct through day 14', async t => {
   const start = Date.UTC(2026, 11, 16, 19);
   const time = [0, 24, 48, 336].map(hour => (start + hour * HOUR) / 1000);
@@ -225,13 +254,15 @@ test('regional depth samples a bounded number of original NOAA pixel centers', a
     }
     batches++;
     const { points } = JSON.parse(endpoint.searchParams.get('geometry'));
-    assert.ok(points.length <= 30);
+    assert.ok(points.length <= 72);
     return Response.json({ results: points.map(([x, y]) => ({
       layerId: 3, geometry: { x, y }, attributes: { objectid: 5, 'Service Pixel Value': '0.42' },
     })) });
   });
-  const { cells, partial } = await fetchSnowDepth([west, 38.62, -119.82, north], { targetCells: 480 });
-  assert.ok(batches <= 17);
+  const { cells, partial } = await fetchSnowDepth([west, 38.62, -119.82, north], { targetCells: 2000 });
+  assert.ok(batches <= 28);
+  assert.ok(cells.length >= 1800);
+  assert.ok(Math.abs(cells[0].bounds[2] - cells[0].bounds[0] - step * 2) < 1e-6);
   assert.equal(partial, false);
   for (const { lon, lat, depth } of cells) {
     assert.ok(Math.abs((lon - west) / step % 1 - .5) < 1e-6);

@@ -11,6 +11,7 @@ const resortMeta = {
     subtitle: 'California & Nevada',
     forecast: 'palisades-tahoe',
     overview: true,
+    terrainDetail: true,
     resorts: [
       'palisades-tahoe', 'sierra-at-tahoe', 'heavenly', 'northstar', 'kirkwood',
       'mt-rose', 'diamond-peak', 'homewood', 'sugar-bowl', 'donner-ski-ranch', 'boreal',
@@ -219,18 +220,22 @@ function init([meta, mapFeatures, buffer, resorts]) {
   const pixels = rc.createImageData(w, h);
   const terrain = ['#81aa9b', '#aec4a5', '#cad1aa', '#d9cbb1', '#e9e3d7', '#f5f4eb'].map(rgb);
   const palettes = [terrain, slope.map(rgb), aspect.map(rgb)];
+  const contourInterval = mountainMeta.overview ? 100 : 20;
 
   function paint() {
     const data = pixels.data;
     const pal = palettes[layer];
     const contours = $('lines').checked;
+    const contourStep = contourInterval * 10;
     for (let i = 0; i < z.length; i++) {
       const t = (z[i] - lo) / (hi - lo) * 4.999;
       const k = Math.floor(t);
       let light = shade[i];
-      const band = Math.floor(z[i] / 200);
-      if (contours && i >= w && i % w && (Math.floor(z[i - 1] / 200) !== band || Math.floor(z[i - w] / 200) !== band)) {
-        light *= band % 5 ? .88 : .68;
+      if (contours && i >= w && i % w) {
+        const band = Math.floor(z[i] / contourStep);
+        if (Math.floor(z[i - 1] / contourStep) !== band || Math.floor(z[i - w] / contourStep) !== band) {
+          light *= band % 5 ? .88 : .68;
+        }
       }
       let col = pal;
       if (layer === 1) col = pal[Math.min(5, Math.floor(angle[i] / 10))];
@@ -255,7 +260,9 @@ function init([meta, mapFeatures, buffer, resorts]) {
     const legend = labels.map((s, i) =>
       `<span><i style="background:${swatches[i]}"></i>${s}</span>`,
     ).join('');
-    $('terrain-legend').innerHTML = legend + ($('lines').checked ? `<span>Contours ${elev(20)}</span>` : '');
+    const contours = $('lines').checked;
+    $('terrain-legend').innerHTML = legend + (contours ? `<span>Contours ${elev(contourInterval)}</span>` : '');
+    $('terrain-contours').setAttribute('aria-pressed', String(contours));
     const aspectKey = $('terrain-aspect-key');
     aspectKey.hidden = layer !== 2;
     aspectKey.innerHTML = layer === 2 ? legend : '';
@@ -696,6 +703,7 @@ function init([meta, mapFeatures, buffer, resorts]) {
     draw();
   };
   $('checks').onchange = () => { paint(); draw(); };
+  $('terrain-contours').onclick = () => $('lines').click();
   const layerButtons = [...$('layers').children];
   $('terrain-aspect').onclick = () => layerButtons[layer === 2 ? 0 : 2].click();
   layerButtons.forEach((button, i) => button.onclick = () => {

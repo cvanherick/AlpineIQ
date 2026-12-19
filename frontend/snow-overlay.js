@@ -407,19 +407,20 @@ export function createSnowOverlay({
   }
 
   function updateSnowLevel() {
-    const controls = $('palisades-terrain-detail');
+    const controls = $('terrain-detail');
     const status = $('snow-level-status');
-    controls.hidden = !terrainDetail || active !== 'total';
+    controls.hidden = !terrainDetail || !['total', 'depth'].includes(active);
+    $('snow-level-toggle').hidden = active !== 'total';
     snowLevelTime = null;
     status.classList.remove('has-line');
     status.textContent = '';
-    if (controls.hidden || !snowLevelEnabled) return;
+    if (controls.hidden || active !== 'total' || !snowLevelEnabled) return;
     if (activeModel !== TERRAIN_MODEL) {
-      status.textContent = 'Switch to Resort detail for snow level.';
+      status.textContent = `Switch to ${overview ? 'Regional forecast' : 'Resort detail'} for snow level.`;
       return;
     }
     if (!data?.grid) return;
-    const time = chooseSnowLevelFrame(data, resortBounds, snowLevelWindow);
+    const time = chooseSnowLevelFrame(data, focusedBounds ?? resortBounds, snowLevelWindow);
     if (!time) {
       status.textContent = 'No reported snow level with precipitation in this window.';
       return;
@@ -432,7 +433,7 @@ export function createSnowOverlay({
     const [west, south, east, north] = bounds;
     const [left, top] = toMap(west, north);
     const [right, bottom] = toMap(east, south);
-    const width = 512;
+    const width = overview ? 1024 : 512;
     const height = Math.round(width * (bottom - top) / (right - left));
     const zones = projectSnowLevel(data, time, width, height, elevationAt);
     const image = document.createElement('canvas');
@@ -441,7 +442,7 @@ export function createSnowOverlay({
     const ctx = image.getContext('2d');
     const pixels = ctx.createImageData(width, height);
     const outline = [255, 190, 97, 255];
-    const shading = [191, 119, 44, 115];
+    const shading = [191, 119, 44, overview ? 78 : 115];
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const i = y * width + x;
@@ -541,6 +542,17 @@ export function createSnowOverlay({
     rasterOverlay = buildForecastRaster(scaleKey);
   }
 
+  function sampleSpacing() {
+    const first = data?.cells[0];
+    if (!first) return '';
+    const [west, south, east, north] = first.bounds;
+    const [x0, y0] = toMap(west, north);
+    const [x1, y1] = toMap(east, south);
+    const meters = Math.max(x1 - x0, y1 - y0);
+    const distance = useMetric() ? meters / 1000 : meters / 1609.344;
+    return `≈${distance.toFixed(1)} ${useMetric() ? 'km' : 'mi'} sample spacing`;
+  }
+
   function updateLegend() {
     const box = $('map-legend');
     const colors = $('snow-colors');
@@ -579,6 +591,7 @@ export function createSnowOverlay({
       });
       colors.append(bar, labels);
       if (projectedDepth()) unitNote.textContent = 'Coarse model grid';
+      else if (overview) unitNote.textContent = sampleSpacing();
       return;
     }
 
@@ -641,7 +654,9 @@ export function createSnowOverlay({
     const rangeValues = range[0] === range[1] ? formatValue(range[0])
       : `${formatValue(range[0])} – ${formatValue(range[1])}`;
     unitNote.textContent = `${rangeLabel}: ${rangeValues}`;
-    if (active === 'total' && scale.sourceCount) {
+    if (active === 'total' && overview && [TERRAIN_MODEL, FORECAST_MODEL].includes(activeModel)) {
+      gridNote.textContent = sampleSpacing() + (showGrid() ? ' · Sample cells' : ' · Blended colors');
+    } else if (active === 'total' && scale.sourceCount) {
       const rendering = showGrid() ? ' · Sample cells' : range[0] === range[1] ? '' : ' · Blended colors';
       gridNote.textContent = scale.sourceCount === 1 ? `One source grid point${rendering}`
         : `${scale.sourceCount} source grid points${rendering}`;
@@ -1066,7 +1081,7 @@ export function createSnowOverlay({
     const model = activeModel;
     weatherError = false;
     const weather = readLayer(weatherKey(), () =>
-      fetchMapForecast(model, bounds, elevationAt, timeZone, resortPoints, { snowLevel: terrainDetail }));
+      fetchMapForecast(model, bounds, elevationAt, timeZone, resortPoints, { snowLevel: terrainDetail, overview }));
     weather.then(() => {
       if (ticket === requestId && !forecastLayerActive()) updateChart();
     }, () => {
@@ -1089,7 +1104,7 @@ export function createSnowOverlay({
       const fetched = active === 'depth'
         ? await (projectedDepth()
           ? readLayer('projected-depth', () => fetchProjectedDepth(bounds))
-          : readLayer('depth', () => fetchSnowDepth(bounds, { targetCells: overview ? 480 : Infinity })))
+          : readLayer('depth', () => fetchSnowDepth(bounds, { targetCells: overview ? 2000 : Infinity })))
         : await weather;
       if (ticket !== requestId) return;
       data = fetched;
@@ -1237,9 +1252,11 @@ export function createSnowOverlay({
     if (rasterOverlay) {
       ctx.save();
       if (rasterOverlay.clip) ctx.clip(rasterOverlay.clip);
-      ctx.imageSmoothingEnabled = !projectedDepth() && !(active === 'total' && showGrid());
+      const showSnowCells = showGrid() && ['total', 'depth'].includes(active);
+      ctx.imageSmoothingEnabled = !showSnowCells && (!projectedDepth() || overview);
       ctx.imageSmoothingQuality = 'high';
-      ctx.globalAlpha = satOn || (terrainDetail && active === 'total' && aspectVisible()) ? 0.52 : 0.78;
+      const terrainColor = terrainDetail && ['total', 'depth'].includes(active) && aspectVisible();
+      ctx.globalAlpha = satOn || terrainColor ? 0.52 : overview ? 0.67 : 0.78;
       ctx.drawImage(rasterOverlay.image, ...rasterOverlay.rect);
       ctx.restore();
     }
